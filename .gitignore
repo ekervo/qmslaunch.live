@@ -1,0 +1,17 @@
+.env
+.env.local
+node_modules
+dist
+contracts/out
+contracts/cache
+cache
+broadcast
+.circle
+*.log
+*.jsonl
+console.jsonl
+traces.jsonl
+.agents
+cache
+contracts/cache
+broadcast

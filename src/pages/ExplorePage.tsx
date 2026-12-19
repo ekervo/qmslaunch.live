@@ -1,10 +1,11 @@
 import { ExternalLink, Info } from 'lucide-react'
+import { FinalityBadge } from '@/components/FinalityBadge'
 import type { Address } from 'viem'
 import { QuantumBackground } from '@/components/QuantumBackground'
 import { SetupNotice } from '@/components/SetupNotice'
 import { TokenTable } from '@/components/TokenTable'
 import { useLaunchParams } from '@/hooks/useTokens'
-import { LAUNCHPAD_ADDRESS, QMS_EXPLORER_URL, QWAP_ROUTER_ADDRESS, explorerAddress } from '@/lib/chain'
+import { PRIMARY_LAUNCHPAD, QMS_EXPLORER_URL, QWAP_ROUTER_ADDRESS, explorerAddress } from '@/lib/chain'
 import { Link } from '@/lib/router'
 import { formatQms } from '@/lib/format'
 
@@ -60,14 +61,15 @@ export function ExplorePage({ onOpen }: ExplorePageProps) {
 
       <TokenTable onOpen={onOpen} />
 
-      <footer className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs" style={{ color: 'var(--subtle)' }}>
+      <footer className="mt-12 flex flex-wrap items-center gap-x-5 gap-y-3 text-xs" style={{ color: 'var(--subtle)' }}>
+        <FinalityBadge variant="full" />
         <Link className="underline underline-offset-2" to="/docs">Docs</Link>
         <Link className="underline underline-offset-2" to="/qwap">Swap on QWAP</Link>
         <a className="flex items-center gap-1 underline underline-offset-2" href={QMS_EXPLORER_URL} target="_blank" rel="noopener noreferrer">
           QMSScan <ExternalLink className="size-3" />
         </a>
-        {LAUNCHPAD_ADDRESS && (
-          <a className="mono flex items-center gap-1 underline underline-offset-2" href={explorerAddress(LAUNCHPAD_ADDRESS)} target="_blank" rel="noopener noreferrer">
+        {PRIMARY_LAUNCHPAD && (
+          <a className="mono flex items-center gap-1 underline underline-offset-2" href={explorerAddress(PRIMARY_LAUNCHPAD)} target="_blank" rel="noopener noreferrer">
             Launchpad contract <ExternalLink className="size-3" />
           </a>
         )}

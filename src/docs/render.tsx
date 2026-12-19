@@ -6,13 +6,20 @@ export interface DocContext {
   fee: string
   launchpad: string
   router: string
+  factory: string
+  dexRouter: string
+  launchpadV2: string
+  dexFactory: string
+  wqms: string
+  /** This site's origin, used in API examples. */
+  origin: string
   startCap: string
   gradCap: string
 }
 
 /** Replace {placeholders} with live values. Unknown placeholders are left as-is. */
 export function fill(text: string, context: DocContext): string {
-  return text.replace(/\{(target|fee|launchpad|router|startCap|gradCap)\}/g, (_, key: keyof DocContext) => context[key])
+  return text.replace(/\{(target|fee|launchpad|launchpadV2|router|factory|dexRouter|dexFactory|wqms|origin|startCap|gradCap)\}/g, (_, key: keyof DocContext) => context[key])
 }
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g

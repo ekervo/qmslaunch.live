@@ -5,7 +5,7 @@ import { fill, renderInline, type DocContext } from '@/docs/render'
 import { slugify, type DocBlock } from '@/docs/types'
 import { BrandLogo } from '@/components/BrandLogo'
 import { useDisplayParams } from '@/components/about/useDisplayParams'
-import { LAUNCHPAD_ADDRESS, QWAP_ROUTER_ADDRESS } from '@/lib/chain'
+import { DEX_FACTORY_V2_ADDRESS, DEX_ROUTER_V2_ADDRESS, LAUNCHPAD_ADDRESS, LAUNCHPAD_V2_ADDRESS, QMS_FACTORY_V2_ADDRESS, QWAP_ROUTER_ADDRESS, WQMS_ADDRESS } from '@/lib/chain'
 import { formatCompact } from '@/lib/format'
 import { Link, useLocation } from '@/lib/router'
 
@@ -15,7 +15,13 @@ function useDocContext(): DocContext {
     target: targetText,
     fee: feeText,
     launchpad: LAUNCHPAD_ADDRESS ?? 'not deployed yet',
+    launchpadV2: LAUNCHPAD_V2_ADDRESS ?? 'not deployed yet',
     router: QWAP_ROUTER_ADDRESS ?? 'not set yet',
+    factory: QMS_FACTORY_V2_ADDRESS,
+    dexRouter: DEX_ROUTER_V2_ADDRESS ?? 'not deployed yet',
+    dexFactory: DEX_FACTORY_V2_ADDRESS ?? 'not deployed yet',
+    wqms: WQMS_ADDRESS,
+    origin: window.location.origin,
     startCap: formatCompact(targetNumber * 0.3125),
     gradCap: formatCompact(targetNumber * 5),
   }

@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import type { TokenInfo } from '@/hooks/useTokens'
 import { useTx } from '@/hooks/useTx'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID, explorerTx } from '@/lib/chain'
+import { QMS_CHAIN_ID, explorerTx } from '@/lib/chain'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { isUserCancel, parseTxError } from '@/lib/errors'
 import { applySlippage, formatBps, formatQms, formatTokens, parseInputAmount, sanitizeDecimal } from '@/lib/format'
@@ -36,12 +36,12 @@ export function BuyForm({ info, slippageBps }: BuyFormProps) {
 
   const { data: quote, isFetching } = useQuery({
     queryKey: ['quote-buy', info.token, wei?.toString()],
-    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESS && wei),
+    enabled: Boolean(publicClient && info.launchpad && wei),
     refetchInterval: 4_000,
     queryFn: async () => {
-      if (!publicClient || !LAUNCHPAD_ADDRESS || !wei) return undefined
+      if (!publicClient || !info.launchpad || !wei) return undefined
       const [tokensOut, feeQms, qmsUsed, refund, feeBps] = await publicClient.readContract({
-        address: LAUNCHPAD_ADDRESS,
+        address: info.launchpad,
         abi: launchpadAbi,
         functionName: 'quoteBuy',
         args: [info.token, wei],
@@ -54,10 +54,10 @@ export function BuyForm({ info, slippageBps }: BuyFormProps) {
   const insufficient = Boolean(wei && balance && wei > balance.value)
 
   const submit = async () => {
-    if (!LAUNCHPAD_ADDRESS || !wei || !quote || quote.tokensOut === 0n) return
+    if (!info.launchpad || !wei || !quote || quote.tokensOut === 0n) return
     try {
       const receipt = await send({
-        to: LAUNCHPAD_ADDRESS,
+        to: info.launchpad,
         value: wei,
         data: encodeFunctionData({ abi: launchpadAbi, functionName: 'buy', args: [info.token, minOut] }),
       })
@@ -65,7 +65,7 @@ export function BuyForm({ info, slippageBps }: BuyFormProps) {
       const graduated = events.some((log) => log.eventName === 'Graduated')
       const failed = events.some((log) => log.eventName === 'GraduationFailed')
       const action = { label: 'View tx', onClick: () => window.open(explorerTx(receipt.transactionHash), '_blank', 'noopener') }
-      if (graduated) toast.success(`${info.symbol} graduated to QWAP. LP burned.`, { action })
+      if (graduated) toast.success(`${info.symbol} graduated to the DEX. LP ${info.version === 2 ? 'locked' : 'burned'}.`, { action })
       else if (failed) toast.warning('Curve is full. Graduation did not complete, use the Graduate button.', { action })
       else toast.success(`Bought ${info.symbol}`, { action })
       setAmount('')

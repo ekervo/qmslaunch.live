@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePublicClient } from 'wagmi'
 import { getAbiItem } from 'viem'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID } from '@/lib/chain'
+import { LAUNCHPAD_ADDRESSES, QMS_CHAIN_ID } from '@/lib/chain'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { scanRanges } from '@/lib/logs'
 
@@ -58,15 +58,14 @@ function fold(events: StatEvent[]): Map<string, TradeStats> {
 export function useTradeStats() {
   const publicClient = usePublicClient({ chainId: QMS_CHAIN_ID })
   const queryClient = useQueryClient()
-  const key = ['trade-stats', LAUNCHPAD_ADDRESS]
+  const key = ['trade-stats', LAUNCHPAD_ADDRESSES.join()]
   return useQuery({
     queryKey: key,
-    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESS),
+    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESSES.length > 0),
     refetchInterval: 20_000,
     structuralSharing: false,
     queryFn: async (): Promise<TradeStatsResult> => {
-      const launchpad = LAUNCHPAD_ADDRESS
-      if (!publicClient || !launchpad) return { byToken: new Map(), fromBlock: 0n, headBlock: 0n, events: [] }
+      if (!publicClient || LAUNCHPAD_ADDRESSES.length === 0) return { byToken: new Map(), fromBlock: 0n, headBlock: 0n, events: [] }
 
       const previous = queryClient.getQueryData<TradeStatsResult>(key)
       const headBlock = await publicClient.getBlockNumber()
@@ -74,7 +73,7 @@ export function useTradeStats() {
       const scanFrom = previous && previous.headBlock >= windowStart ? previous.headBlock + 1n : windowStart
 
       const chunks = await scanRanges(scanFrom, headBlock, (from, to) =>
-        publicClient.getLogs({ address: launchpad, event: tradeEvent, fromBlock: from, toBlock: to }),
+        publicClient.getLogs({ address: LAUNCHPAD_ADDRESSES, event: tradeEvent, fromBlock: from, toBlock: to }),
       )
 
       const cutoff = Math.floor(Date.now() / 1000) - DAY_SECONDS

@@ -29,7 +29,7 @@ export function TokenGridCard({ row, metadata, nowMs, onOpen }: TokenGridCardPro
           <div className="truncate font-semibold">{info.name}</div>
           <div className="mono text-xs" style={{ color: 'var(--subtle)' }}>${info.symbol} · {timeAgo(Number(info.createdAt), nowMs)}</div>
         </div>
-        <StatusBadge stage={stage} />
+        <StatusBadge stage={stage} version={info.version} />
       </div>
       {metadata?.description && (
         <p className="line-clamp-2 text-sm text-pretty" style={{ color: 'var(--muted)' }}>{metadata.description}</p>

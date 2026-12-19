@@ -86,7 +86,9 @@ export const reference: DocPage[] = [
           ['Explorer', 'https://testnet.qmsscan.io'],
           ['Native token', 'QMS (18 decimals), also used for gas'],
           ['Launchpad contract', '{launchpad}'],
-          ['QWAP router', '{router}'],
+          ['QWAP router (QMSRouterV2)', '{router}'],
+          ['Pair factory (QMSFactoryV2)', '{factory}'],
+          ['Wrapped QMS (WQMS)', '{wqms}'],
           ['LP burn address', '0x000000000000000000000000000000000000dEaD'],
         ],
       },
@@ -135,6 +137,20 @@ export const reference: DocPage[] = [
           ['ML-DSA-44', '1,312 bytes', '2,420 bytes'],
           ['Ed25519', '32 bytes', '64 bytes'],
         ],
+      },
+      { t: 'h2', text: 'See finality live' },
+      {
+        t: 'p',
+        text: 'The badge in the header and on the Explore page shows the latest **finalized** block. It reads [`/api/finality`](/docs/developer-api), which compares the `latest` and `finalized` block tags from the RPC. A transaction is final once the finalized block number reaches the block that included it. On Testnet 2 that is usually one to three blocks behind the head.',
+      },
+      {
+        t: 'code',
+        code: 'curl "{origin}/api/finality"\ncast block finalized --rpc-url https://rpc.testnet.qms.finance',
+      },
+      {
+        t: 'callout',
+        text: '**ML-DSA-44 + Ed25519** is a hybrid: a finalization counts only if both signatures verify. If either scheme were broken, the other still protects the block. This app waits for the latest block, so launching, buying and selling stay fast.',
+        tone: 'info',
       },
       { t: 'h2', text: 'What it means for you' },
       {

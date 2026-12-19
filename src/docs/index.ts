@@ -1,11 +1,12 @@
 import { creators } from './creators'
+import { developers } from './developers'
 import { gettingStarted } from './gettingStarted'
 import { mechanics } from './mechanics'
 import { reference } from './reference'
 import type { DocPage } from './types'
 
 /** Reading order of the documentation. */
-export const DOC_PAGES: DocPage[] = [...gettingStarted, ...mechanics, ...creators, ...reference]
+export const DOC_PAGES: DocPage[] = [...gettingStarted, ...mechanics, ...creators, ...developers, ...reference]
 
 export const DOC_GROUPS: Array<{ title: string; pages: DocPage[] }> = Array.from(new Set(DOC_PAGES.map((page) => page.group))).map((title) => ({
   title,

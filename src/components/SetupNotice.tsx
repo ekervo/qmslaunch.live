@@ -1,9 +1,9 @@
 import { Rocket } from 'lucide-react'
-import { LAUNCHPAD_ADDRESS, QWAP_ROUTER_ADDRESS } from '@/lib/chain'
+import { PRIMARY_LAUNCHPAD, QWAP_ROUTER_ADDRESS } from '@/lib/chain'
 
 /** Shown until the deployed launchpad address is configured. */
 export function SetupNotice() {
-  if (LAUNCHPAD_ADDRESS) return null
+  if (PRIMARY_LAUNCHPAD) return null
   return (
     <section className="glass-card rounded-3xl p-5">
       <div className="flex items-center gap-2">
@@ -23,7 +23,7 @@ NEXT_PUBLIC_LAUNCHPAD_ADDRESS=0x...   # printed by the deploy
 NEXT_PUBLIC_QWAP_ROUTER_ADDRESS=0x... # QWAP router`}
       </pre>
       <ul className="mt-3 space-y-1 text-xs" style={{ color: 'var(--subtle)' }}>
-        <li>Launchpad address: {LAUNCHPAD_ADDRESS ?? 'not set'}</li>
+        <li>Launchpad address: {PRIMARY_LAUNCHPAD ?? 'not set'}</li>
         <li>QWAP router address: {QWAP_ROUTER_ADDRESS ?? 'not set'}</li>
       </ul>
     </section>

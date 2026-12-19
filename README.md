@@ -79,3 +79,44 @@ Useful links: [QMSScan](https://testnet.qmsscan.io).
 ## Optional: public profile names
 
 Deploy the small `QMSProfiles` registry with `bun run deploy:profiles` (needs `PRIVATE_KEY` in `.env`), then set `NEXT_PUBLIC_PROFILES_ADDRESS` to the printed address and restart the dev server. Anyone can then set a name on the Profile page (one small transaction) and it replaces their address in the Creator column for everyone. Names are self-chosen and not unique, so hover the name to see the full address.
+
+## Developer API
+
+Serverless functions in `api/` (they run on Vercel and are also served by `bun run dev`):
+
+- `GET /api/tokens`, `GET /api/pairs`, `GET /api/finality`: cached, CORS-enabled reads of the launchpad, the pair factory and the chain's latest versus finalized block.
+- `POST /api/agent/prepare-tx`: unsigned transactions for `createToken`, `buy` and `sell`, for AI agents. Nothing is signed or sent.
+- `POST /api/ai/generate-token`: token name, ticker and description from an idea (the Create page's "Generate with AI"). Uses DeepSeek when `DEEPSEEK_API_KEY` is set, then OpenRouter when `OPENROUTER_API_KEY` is set, then a built-in suggestion. Limited to 10 requests per minute per IP.
+
+Examples with `curl` are in the Docs page (`/docs/developer-api`).
+
+### Deploy to Vercel
+
+Import the repository on Vercel. The build command is `bun run build`, the output folder is `dist`, and `vercel.json` keeps page routes working. Add `DEEPSEEK_API_KEY` (optional) and the variables from `.env.example` in the project settings.
+
+### Deploy the swap-capable DEX
+
+The first QMSFactoryV2 and QMSRouterV2 on Testnet 2 only support adding liquidity, so graduated tokens could not be swapped. `contracts/` now has a standard UniswapV2-compatible DEX: `QMSPairV2`, `QMSFactoryV2` and `QMSRouterV2` (WQMS is the wrapped QMS).
+
+1. Put `PRIVATE_KEY` (a funded testnet key) in `.env`. `FEE_TO_SETTER` and `WQMS_ADDRESS` are optional (they default to the deployer and `0x60341e7303606Ed0E5B94a95B56a2150d2314432`).
+2. Deploy with `bun run deploy:dex`, which runs
+   `forge script contracts/script/DeployDexV2.s.sol:DeployDexV2 --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy`
+3. Copy the two printed lines into `.env` (and your Vercel project settings), then restart the dev server:
+   `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS=...` and `NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS=...`
+
+The token page, the QWAP page and `POST /api/agent/prepare-tx` then swap through the new router whenever a token has a funded pool there. QMSLaunchpad is bound to the router it was deployed with, so tokens graduating from the current launchpad still land in the legacy pool. Deploy a launchpad with the new router address to graduate into the new DEX.
+
+## Launchpad V1 and V2
+
+- **V1** (`NEXT_PUBLIC_LAUNCHPAD_ADDRESS`) is deployed and immutable. Its tokens trade on their bonding curve, and after graduation the API answers `409 token_graduated` (their liquidity sits in the legacy pool, which has no swap function). V1 tokens are never routed to the new DEX.
+- **V2** (`NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS`, deploy with `bun run deploy:launchpad-v2`) creates the DEX pair only when a token graduates, adds the liquidity at the final curve price and sends the LP to a permanent vault. Only V2 graduates are offered swaps (`swapSupported: true` in `/api/pairs`). New tokens are created on V2 once it is configured.
+- **Hidden pools:** `NEXT_PUBLIC_DEX_DENYLIST` (plus the built-in default) removes pools from the swap UI, DEX quotes, trade lists and API. It is an application-level filter only and cannot stop direct onchain calls.
+
+## Tests
+
+- `forge test -j 1` runs the contract suites (use `-j 1`: two deploy-script tests share process environment variables).
+- `bun run test:e2e` starts a local chain and checks the three rules end to end through the API: V1 tokens stay `409`, a hidden pool disappears, and a V2 token graduates, receives its LP automatically and swaps both ways.
+
+## Claiming fees
+
+The Profile page has a **Fees** card. Trade fees are paid to the creator and the platform fee wallet automatically inside every trade, so there is nothing to claim in the normal case; the card explains this, shows what the wallet has earned so far, and lets a wallet claim a fee that could not be delivered. Creators see their unpaid creator fees per launchpad (V1 and V2) and claim them to their own wallet. The platform fee recipient wallet also sees the platform fees and claims them; the contract owner sees them too but only the recipient can claim. Trade fees are paid per trade, so these amounts only cover fees a wallet could not receive directly.

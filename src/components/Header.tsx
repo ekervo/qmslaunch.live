@@ -5,15 +5,16 @@ import { encodeFunctionData } from 'viem'
 import { motion } from 'framer-motion'
 import { toast } from 'sonner'
 import { Flame, Loader2, Moon, Search, Sun, Wallet } from 'lucide-react'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID, QMS_FAUCET_URL, explorerTx } from '@/lib/chain'
+import { QMS_CHAIN_ID, QMS_FAUCET_URL, explorerTx } from '@/lib/chain'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { formatQms, shortAddress } from '@/lib/format'
 import { isUserCancel, parseTxError } from '@/lib/errors'
 import { BrandLogo } from '@/components/BrandLogo'
+import { FinalityBadge } from '@/components/FinalityBadge'
 import { Link, navigate, setQueryParam, useLocation } from '@/lib/router'
 import { usePreferences } from '@/lib/preferences'
 import { useCopy } from '@/i18n/useCopy'
-import { usePendingCreatorFees } from '@/hooks/useTokens'
+import { usePendingCreatorFees, usePendingCreatorFeesByLaunchpad } from '@/hooks/useTokens'
 import { useTx } from '@/hooks/useTx'
 
 const pill = 'flex min-h-10 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-colors'
@@ -30,6 +31,7 @@ export function Header() {
     query: { enabled: isConnected, refetchInterval: 5_000 },
   })
   const { data: pending } = usePendingCreatorFees()
+  const { data: byLaunchpad } = usePendingCreatorFeesByLaunchpad()
   const { send, busy } = useTx()
 
   const query = new URLSearchParams(location.search).get('q') ?? ''
@@ -39,16 +41,18 @@ export function Header() {
   }
 
   const claim = async () => {
-    if (!LAUNCHPAD_ADDRESS || !address) return
+    // Each launchpad holds its own pending fees: claim from the first one that owes this wallet.
+    const target = byLaunchpad?.find((entry) => entry.amount > 0n)?.launchpad
+    if (!target || !address) return
     try {
       const receipt = await send({
-        to: LAUNCHPAD_ADDRESS,
+        to: target,
         data: encodeFunctionData({ abi: launchpadAbi, functionName: 'claimCreatorFees', args: [address] }),
       })
       toast.success('Creator fees claimed', {
         action: { label: 'View', onClick: () => window.open(explorerTx(receipt.transactionHash), '_blank', 'noopener') },
       })
-      await queryClient.invalidateQueries({ queryKey: ['pending-fees'] })
+      await queryClient.invalidateQueries({ queryKey: ['pending-fees-by-launchpad'] })
     } catch (error) {
       if (!isUserCancel(error)) toast.error(parseTxError(error))
     }
@@ -113,6 +117,10 @@ export function Header() {
             {copy.nav.claim} {formatQms(pending)} QMS
           </button>
         )}
+
+        <div className="hidden 2xl:block">
+          <FinalityBadge />
+        </div>
 
         <a
           href={QMS_FAUCET_URL}

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import type { HistoryData } from '@/hooks/useTokenHistory'
 import type { TokenInfo } from '@/hooks/useTokens'
-import { DEAD_ADDRESS, LAUNCHPAD_ADDRESS } from '@/lib/chain'
+import { DEAD_ADDRESS, LAUNCHPAD_ADDRESSES } from '@/lib/chain'
 
 const TOTAL_SUPPLY = 1_000_000_000n * 10n ** 18n
 
@@ -25,7 +25,7 @@ export function TrustCard({ info, history, creatorTokenCount }: TrustCardProps) 
   const signals = useMemo<Signal[]>(() => {
     if (!history) return []
     const creator = info.creator.toLowerCase()
-    const excluded = new Set([creator, info.pair.toLowerCase(), DEAD_ADDRESS.toLowerCase(), LAUNCHPAD_ADDRESS?.toLowerCase() ?? ''])
+    const excluded = new Set([creator, info.pair.toLowerCase(), DEAD_ADDRESS.toLowerCase(), ...LAUNCHPAD_ADDRESSES.map((entry) => entry.toLowerCase())])
     const creatorBalance = history.balances.get(creator) ?? 0n
     const creatorPct = percent(creatorBalance, TOTAL_SUPPLY)
 

@@ -1,11 +1,10 @@
 import { useMemo, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { ConnectKitButton } from 'connectkit'
-import { toast } from 'sonner'
-import { encodeFunctionData, formatEther } from 'viem'
+import { formatEther } from 'viem'
 import { ArrowUpRight, Wallet } from 'lucide-react'
 import { useAccount, useBalance } from 'wagmi'
 import { ProfileHeader } from '@/components/ProfileHeader'
+import { FeesCard } from '@/components/profile/FeesCard'
 import { QuantumBackground } from '@/components/QuantumBackground'
 import { StatusBadge, stageOf } from '@/components/StatusBadge'
 import { TokenAvatar } from '@/components/TokenAvatar'
@@ -13,11 +12,8 @@ import { useMyHoldings, useMyTrades, type MyTrade } from '@/hooks/useMyActivity'
 import { useNow } from '@/hooks/useNow'
 import { useTokensMetadata } from '@/hooks/useTokenMetadata'
 import { useTokenList, usePendingCreatorFees, type TokenInfo } from '@/hooks/useTokens'
-import { useTx } from '@/hooks/useTx'
-import { explorerTx, LAUNCHPAD_ADDRESS, QMS_CHAIN_ID } from '@/lib/chain'
-import { isUserCancel, parseTxError } from '@/lib/errors'
+import { explorerTx, QMS_CHAIN_ID } from '@/lib/chain'
 import { formatPrice, formatQms, formatTokens, shortAddress, timeAgo } from '@/lib/format'
-import { launchpadAbi } from '@/lib/launchpadAbi'
 import { Link } from '@/lib/router'
 
 type Tab = 'holdings' | 'created' | 'trades'
@@ -46,13 +42,11 @@ function EmptyRow({ text, cols }: { text: string; cols: number }) {
 
 export function ProfilePage() {
   const { address, isConnected } = useAccount()
-  const queryClient = useQueryClient()
   const { data: balance } = useBalance({ address, chainId: QMS_CHAIN_ID, query: { refetchInterval: 8_000 } })
   const { data: list } = useTokenList()
   const { data: holdings, isLoading: holdingsLoading } = useMyHoldings()
   const { data: tradeData, isLoading: tradesLoading } = useMyTrades()
   const { data: pending } = usePendingCreatorFees()
-  const { send, busy } = useTx()
   const nowMs = useNow(30_000)
   const [tab, setTab] = useState<Tab>('holdings')
   const metadata = useTokensMetadata(list?.tokens ?? [])
@@ -83,22 +77,6 @@ export function ProfilePage() {
     return total
   }, [tradeData, holdings])
 
-  const claim = async () => {
-    if (!LAUNCHPAD_ADDRESS || !address) return
-    try {
-      const receipt = await send({
-        to: LAUNCHPAD_ADDRESS,
-        data: encodeFunctionData({ abi: launchpadAbi, functionName: 'claimCreatorFees', args: [address] }),
-      })
-      toast.success('Creator fees claimed', {
-        action: { label: 'View', onClick: () => window.open(explorerTx(receipt.transactionHash), '_blank', 'noopener') },
-      })
-      await queryClient.invalidateQueries({ queryKey: ['pending-fees'] })
-    } catch (error) {
-      if (!isUserCancel(error)) toast.error(parseTxError(error))
-    }
-  }
-
   return (
     <main className="relative isolate mx-auto max-w-7xl px-4 pb-24 pt-10">
       <QuantumBackground />
@@ -120,7 +98,7 @@ export function ProfilePage() {
         >
           <h2 className="display text-xl">Connect your wallet</h2>
           <p className="mx-auto mt-2 max-w-md text-sm text-pretty" style={{ color: 'var(--muted)' }}>
-            See your portfolio and curve PnL, claim creator fees and review every trade you made on QMS PAD.
+            See your portfolio and curve PnL, claim your fees and review every trade you made on QMS PAD.
           </p>
           <ConnectKitButton.Custom>
             {({ show }) => (
@@ -144,17 +122,12 @@ export function ProfilePage() {
               value={`${pnl > 0n ? '+' : ''}${Number(formatEther(pnl)).toLocaleString('en-US', { maximumFractionDigits: 3 })} QMS`}
               hint="Bonding-curve trades only. DEX swaps and transfers are not counted."
             />
-            <StatCard label="Creator fees to claim" value={`${formatQms(pending ?? 0n, 4)} QMS`} hint="Only fees a wallet could not receive directly. Others are paid per trade.">
-              <button
-                onClick={() => void claim()}
-                disabled={busy || !pending || pending === 0n}
-                className="mt-3 inline-flex min-h-10 items-center rounded-full px-4 text-xs font-bold disabled:opacity-50"
-                style={{ background: 'var(--accent)', color: 'var(--on-accent)' }}
-              >
-                {busy ? 'Claiming...' : 'Claim fees'}
-              </button>
-            </StatCard>
+            {(pending ?? 0n) > 0n && (
+              <StatCard label="Undelivered fees" value={`${formatQms(pending ?? 0n, 4)} QMS`} hint="Fees are paid to your wallet in every trade. This is only what could not be delivered, and 0 is normal." />
+            )}
           </div>
+
+          <FeesCard />
 
           <div className="mb-3 mt-8 flex gap-1 rounded-full p-1" style={{ background: 'var(--surface)', border: '1px solid var(--border)', width: 'fit-content' }} role="tablist">
             {(
@@ -210,7 +183,7 @@ export function ProfilePage() {
                           <td className="px-3 py-3 text-right tabular-nums">{formatTokens(held)}</td>
                           <td className="px-3 py-3 text-right tabular-nums">{formatPrice(priceOf(info))}</td>
                           <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatQms(valueOf(info, held), 3)} QMS</td>
-                          <td className="px-3 py-3"><StatusBadge stage={stageOf(info)} /></td>
+                          <td className="px-3 py-3"><StatusBadge stage={stageOf(info)} version={info.version} /></td>
                         </tr>
                       ))
                     )}
@@ -246,7 +219,7 @@ export function ProfilePage() {
                           <td className="px-3 py-3 text-right tabular-nums">
                             {formatQms(info.realQms, 2)} / {formatQms(info.graduationTargetAtCreate, 0)} QMS
                           </td>
-                          <td className="px-3 py-3"><StatusBadge stage={stageOf(info)} /></td>
+                          <td className="px-3 py-3"><StatusBadge stage={stageOf(info)} version={info.version} /></td>
                           <td className="px-3 py-3 text-right">
                             <Link to={`/token/${info.token}`} aria-label={`Open ${info.name}`} className="inline-flex size-9 items-center justify-center rounded-full" style={{ border: '1px solid var(--border)' }}>
                               <ArrowUpRight className="size-4" />

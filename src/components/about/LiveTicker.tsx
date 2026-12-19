@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { useTokenList } from '@/hooks/useTokens'
 import { useNow } from '@/hooks/useNow'
 import { useCopy } from '@/i18n/useCopy'
-import { LAUNCHPAD_ADDRESS } from '@/lib/chain'
+import { PRIMARY_LAUNCHPAD } from '@/lib/chain'
 import { shortAddress, timeAgo } from '@/lib/format'
 import { Link } from '@/lib/router'
 
@@ -33,7 +33,7 @@ export function LiveTicker() {
         </span>
         {copy.live}
       </div>
-      {items.length === 0 || !LAUNCHPAD_ADDRESS ? (
+      {items.length === 0 || !PRIMARY_LAUNCHPAD ? (
         <p className="truncate text-sm" style={{ color: 'var(--subtle)' }}>{copy.liveEmpty}</p>
       ) : (
         <div className="marquee-pause relative min-w-0 flex-1 overflow-hidden" style={{ maskImage: 'linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent)' }}>

@@ -10,11 +10,12 @@ import { SwapPanel } from '@/components/token/SwapPanel'
 import { TokenHeader } from '@/components/token/TokenHeader'
 import { TrustCard } from '@/components/token/TrustCard'
 import { QuantumBackground } from '@/components/QuantumBackground'
+import { useDexPool } from '@/hooks/useDexPool'
 import { useTokenHistory } from '@/hooks/useTokenHistory'
 import { useTokenMetadata } from '@/hooks/useTokenMetadata'
 import { useNow } from '@/hooks/useNow'
 import { useLaunchParams, useTokenInfo, useTokenList } from '@/hooks/useTokens'
-import { DEAD_ADDRESS, LAUNCHPAD_ADDRESS } from '@/lib/chain'
+import { DEAD_ADDRESS, LAUNCHPAD_ADDRESSES } from '@/lib/chain'
 import { priceToNumber, TOTAL_SUPPLY_TOKENS } from '@/lib/candles'
 import { Link } from '@/lib/router'
 
@@ -22,7 +23,8 @@ const DAY = 86_400
 
 export function TokenPage({ token }: { token: Address }) {
   const { data: info, isLoading, isError } = useTokenInfo(token)
-  const { data: history, isLoading: historyLoading, isError: historyFailed, refetch: refetchHistory } = useTokenHistory(info)
+  const { pool: dexPool } = useDexPool(info)
+  const { data: history, isLoading: historyLoading, isError: historyFailed, refetch: refetchHistory } = useTokenHistory(info, dexPool?.pair)
   const { data: metadata, isLoading: metadataLoading } = useTokenMetadata(info)
   const { data: params } = useLaunchParams()
   const { data: list } = useTokenList()
@@ -42,7 +44,7 @@ export function TokenPage({ token }: { token: Address }) {
     const sum = (rows: typeof trades) => rows.reduce((total, trade) => total + Number(trade.qms) / 1e18, 0)
     let holders: number | undefined
     if (history) {
-      const excluded = new Set([info.pair.toLowerCase(), DEAD_ADDRESS.toLowerCase(), LAUNCHPAD_ADDRESS?.toLowerCase() ?? ''])
+      const excluded = new Set([info.pair.toLowerCase(), DEAD_ADDRESS.toLowerCase(), ...LAUNCHPAD_ADDRESSES.map((entry) => entry.toLowerCase())])
       holders = [...history.balances].filter(([address, balance]) => balance > 0n && !excluded.has(address)).length
     }
     return { price, marketCap: price * TOTAL_SUPPLY_TOKENS, change24h, volume24h: sum(recent), volumeAll: sum(trades), holders, tradeCount: trades.length }

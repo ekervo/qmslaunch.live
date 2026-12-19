@@ -5,17 +5,22 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
     "deploy:self": "bun run ./scripts/self-deploy.ts",
     "compass:deploy": "bun run ./scripts/compass-deploy.ts",
     "fetch:abi": "bun run ./scripts/fetch-abi.ts",
-    "lint": "oxlint --type-aware src scripts --fix; s=$?; oxlint --fix .; exit $((s>0?s:$?))",
+    "lint": "oxlint --type-aware src scripts api --fix; s=$?; oxlint --fix .; exit $((s>0?s:$?))",
     "typecheck": "tsc --noEmit",
     "check": "bash scripts/check.sh",
     "contracts:build": "forge build",
     "contracts:test": "forge test",
+    "deploy:dex": "forge script contracts/script/DeployDexV2.s.sol:DeployDexV2 --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy",
     "deploy:profiles": "forge script contracts/script/DeployQMSProfiles.s.sol:DeployQMSProfiles --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy",
     "deploy:qms": "forge script contracts/script/DeployQMSLaunchpad.s.sol:DeployQMSLaunchpad --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy",
-    "contracts:setup": "bash scripts/setup-contracts.sh"
+    "contracts:setup": "bash scripts/setup-contracts.sh",
+    "test:e2e": "bun scripts/e2e-dex-gating.ts",
+    "deploy:launchpad-v2": "forge script contracts/script/DeployLaunchpadV2.s.sol:DeployLaunchpadV2 --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy"
   },
   "dependencies": {
     "@circle-fin/adapter-viem-v2": "^1.19.2",
@@ -47,6 +52,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
+    "@vercel/node": "^42.0.0",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
     "oxlint": "1.91.0",

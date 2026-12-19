@@ -19,7 +19,7 @@ export function CurvePanel({ info, creationFee }: CurvePanelProps) {
     <section className="glass-card rounded-3xl p-5" aria-labelledby="curve-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="curve-heading" className="display text-xl font-bold">Bonding curve</h2>
-        <StatusBadge stage={stage} />
+        <StatusBadge stage={stage} version={info.version} />
       </div>
 
       <p className="mt-2 text-sm text-pretty" style={{ color: 'var(--muted)' }}>
@@ -29,16 +29,23 @@ export function CurvePanel({ info, creationFee }: CurvePanelProps) {
             <a href={explorerAddress(info.pair)} target="_blank" rel="noopener noreferrer" className="mono inline-flex items-center gap-1 underline underline-offset-2">
               {shortAddress(info.pair)} <ExternalLink className="size-3" />
             </a>
-            . The LP tokens were sent to{' '}
-            <a href={explorerAddress(DEAD_ADDRESS)} target="_blank" rel="noopener noreferrer" className="mono underline underline-offset-2">
-              {shortAddress(DEAD_ADDRESS)}
-            </a>{' '}
-            and burned, so the liquidity can never be withdrawn.
+            .{' '}
+            {info.version === 2 ? (
+              'The pair was created at graduation and its LP tokens went to the launchpad\'s permanent vault, so the liquidity can never be withdrawn.'
+            ) : (
+              <>
+                The LP tokens were sent to{' '}
+                <a href={explorerAddress(DEAD_ADDRESS)} target="_blank" rel="noopener noreferrer" className="mono underline underline-offset-2">
+                  {shortAddress(DEAD_ADDRESS)}
+                </a>{' '}
+                and burned, so the liquidity can never be withdrawn.
+              </>
+            )}
           </>
         ) : stage === 'pending' ? (
           'The curve is full. Anyone can press "Graduate to Router" to move the liquidity to QWAP.'
         ) : (
-          `The curve sells 800M of the 1B supply. When it has raised ${formatQms(target, 0)} QMS, the QMS plus the 200M reserved tokens move to the QWAP router and the LP tokens are burned.`
+          `The curve sells 800M of the 1B supply. When it has raised ${formatQms(target, 0)} QMS, the QMS plus the 200M reserved tokens are added to the DEX at the final curve price and the LP tokens are ${info.version === 2 ? 'locked in a permanent vault' : 'burned'}.`
         )}
       </p>
 

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAccount, usePublicClient } from 'wagmi'
 import { erc20Abi, getAbiItem, type Address, type Hex } from 'viem'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID } from '@/lib/chain'
+import { LAUNCHPAD_ADDRESSES, QMS_CHAIN_ID } from '@/lib/chain'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { scanRanges } from '@/lib/logs'
 import { useTokenList, type TokenInfo } from './useTokens'
@@ -40,7 +40,7 @@ export function useMyHoldings() {
   const { data: list } = useTokenList()
   const tokens = list?.tokens
   return useQuery({
-    queryKey: ['my-holdings', LAUNCHPAD_ADDRESS, address, tokens?.length],
+    queryKey: ['my-holdings', LAUNCHPAD_ADDRESSES.join(), address, tokens?.length],
     enabled: Boolean(publicClient && address && tokens),
     refetchInterval: 12_000,
     queryFn: async (): Promise<Holding[]> => {
@@ -63,16 +63,15 @@ export function useMyTrades() {
   const queryClient = useQueryClient()
   const { data: list } = useTokenList()
   const tokens = list?.tokens
-  const key = ['my-trades', LAUNCHPAD_ADDRESS, address]
+  const key = ['my-trades', LAUNCHPAD_ADDRESSES.join(), address]
 
   return useQuery({
     queryKey: key,
-    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESS && address && tokens && tokens.length > 0),
+    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESSES.length > 0 && address && tokens && tokens.length > 0),
     refetchInterval: 15_000,
     structuralSharing: false,
     queryFn: async (): Promise<MyTradesData | undefined> => {
-      const launchpad = LAUNCHPAD_ADDRESS
-      if (!publicClient || !launchpad || !address || !tokens || tokens.length === 0) return undefined
+      if (!publicClient || LAUNCHPAD_ADDRESSES.length === 0 || !address || !tokens || tokens.length === 0) return undefined
       const previous = queryClient.getQueryData<MyTradesData>(key)
       const head = await publicClient.getBlockNumber()
       const oldest = tokens.reduce((min, info) => (info.createdBlock < min ? info.createdBlock : min), head)
@@ -82,7 +81,7 @@ export function useMyTrades() {
 
       const found: MyTrade[] = []
       const results = await scanRanges(from, head, (fromBlock, toBlock) =>
-        publicClient.getLogs({ address: launchpad, event: tradeEvent, args: { trader: address }, fromBlock, toBlock }),
+        publicClient.getLogs({ address: LAUNCHPAD_ADDRESSES, event: tradeEvent, args: { trader: address }, fromBlock, toBlock }),
       )
       {
         for (const logs of results) {

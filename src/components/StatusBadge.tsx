@@ -9,14 +9,14 @@ export function stageOf(info: Pick<TokenInfo, 'graduated' | 'realQms' | 'curveTo
   return 'curve'
 }
 
-export function StatusBadge({ stage }: { stage: TokenStage }) {
+export function StatusBadge({ stage, version = 1 }: { stage: TokenStage; version?: 1 | 2 }) {
   if (stage === 'graduated') {
     return (
       <span
         className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
         style={{ background: 'rgba(0,229,176,0.14)', color: 'var(--success)' }}
       >
-        <Flame className="size-3" /> Graduated &amp; LP Burned
+        <Flame className="size-3" /> Graduated &amp; LP {version === 2 ? 'Locked' : 'Burned'}
       </span>
     )
   }

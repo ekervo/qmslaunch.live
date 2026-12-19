@@ -5,11 +5,12 @@ import { encodeFunctionData, parseEventLogs } from 'viem'
 import { ConnectKitButton } from 'connectkit'
 import { toast } from 'sonner'
 import { ImagePlus, Loader2, X as XIcon } from 'lucide-react'
+import { AiGenerateBar } from '@/components/create/AiGenerateBar'
 import { TokenAvatar } from '@/components/TokenAvatar'
 import { QuantumBackground } from '@/components/QuantumBackground'
 import { useLaunchParams } from '@/hooks/useTokens'
 import { useTx } from '@/hooks/useTx'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID, explorerTx } from '@/lib/chain'
+import { PRIMARY_LAUNCHPAD, LAUNCHPAD_V2_ADDRESS, QMS_CHAIN_ID, explorerTx } from '@/lib/chain'
 import { isUserCancel, parseTxError } from '@/lib/errors'
 import { formatCompact, formatQms } from '@/lib/format'
 import { launchpadAbi } from '@/lib/launchpadAbi'
@@ -72,7 +73,7 @@ export function CreatePage() {
   }
 
   const launch = async () => {
-    const launchpad = LAUNCHPAD_ADDRESS
+    const launchpad = PRIMARY_LAUNCHPAD
     if (!launchpad || !params || !identityValid) return
     try {
       const receipt = await send({
@@ -100,7 +101,7 @@ export function CreatePage() {
     if (phase === 'switching') return 'Switching network...'
     if (phase === 'signing') return 'Confirm in wallet...'
     if (phase === 'confirming') return 'Confirming on QMS...'
-    if (!LAUNCHPAD_ADDRESS) return 'Launchpad not configured'
+    if (!PRIMARY_LAUNCHPAD) return 'Launchpad not configured'
     if (!params) return 'Loading fee...'
     if (isConnected && chainId !== QMS_CHAIN_ID) return 'Switch network and launch'
     return `Launch token for ${formatQms(params.creationFee)} QMS`
@@ -116,6 +117,14 @@ export function CreatePage() {
 
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_340px]">
         <section className="glass-card rounded-3xl p-5 sm:p-6" aria-label="Create token form">
+          <AiGenerateBar
+            onApply={(idea) => {
+              setName(idea.name.slice(0, MAX_NAME))
+              setTicker(idea.symbol.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, MAX_TICKER))
+              setDescription(idea.description.slice(0, MAX_DESCRIPTION))
+            }}
+          />
+
           <div className="space-y-9">
             <section aria-labelledby="details-title">
               <h2 id="details-title" className="display text-xl">Token details</h2>
@@ -218,7 +227,7 @@ export function CreatePage() {
                   ['Creation fee', params ? `${formatQms(params.creationFee)} QMS (one time)` : '...'],
                   ['Total supply', '1,000,000,000 (fixed)'],
                   ['Sold on the curve', '800,000,000'],
-                  ['Reserved for DEX liquidity', '200,000,000, LP burned at graduation'],
+                  ['Reserved for DEX liquidity', LAUNCHPAD_V2_ADDRESS ? '200,000,000, pair created at graduation, LP locked in a vault' : '200,000,000, LP burned at graduation'],
                   ['Graduates to the router at', target ? `${formatCompact(target)} QMS raised` : '...'],
                   ['Starting market cap', target ? `about ${formatCompact(target * 0.3125)} QMS` : '...'],
                   ['Graduation market cap', target ? `about ${formatCompact(target * 5)} QMS` : '...'],
@@ -245,7 +254,7 @@ export function CreatePage() {
                 {isConnected ? (
                   <button
                     onClick={() => void launch()}
-                    disabled={busy || !LAUNCHPAD_ADDRESS || !params || !identityValid}
+                    disabled={busy || !PRIMARY_LAUNCHPAD || !params || !identityValid}
                     className="flex min-h-12 items-center gap-2 rounded-2xl px-8 text-sm font-semibold transition-transform hover:scale-[1.03] disabled:cursor-not-allowed disabled:opacity-40"
                     style={{ background: 'var(--accent)', color: 'var(--on-accent)', boxShadow: '0 8px 24px -8px rgba(240,221,72,0.8)' }}
                   >

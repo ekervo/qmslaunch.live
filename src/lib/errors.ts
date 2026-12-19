@@ -62,6 +62,15 @@ export function parseTxError(error: unknown): string {
       return 'Not enough QMS for this amount plus gas. Use the faucet to top up.'
     }
     if (message.includes('user rejected') || message.includes('denied')) return 'Transaction cancelled.'
+    // Revert strings from the QWAP pool, router and pair (UniswapV2-style).
+    if (message.includes('insufficient_output_amount') || message.includes('excessive_input_amount') || message.includes('insufficient_token_received')) {
+      return 'The price moved beyond your slippage tolerance. Raise slippage or retry.'
+    }
+    if (message.includes('qmsrouterv2: expired')) return 'The swap deadline passed. Try again.'
+    if (message.includes('insufficient_liquidity')) return 'The pool does not have enough liquidity for this swap.'
+    if (message.includes('transferhelper') || message.includes('transfer_failed') || message.includes('transfer amount exceeds allowance')) {
+      return 'The token transfer failed. Check your balance and approval, then retry.'
+    }
     return error.shortMessage
   }
   if (error instanceof Error) {

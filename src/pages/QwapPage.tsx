@@ -7,7 +7,7 @@ import { TokenAvatar } from '@/components/TokenAvatar'
 import { SwapPanel } from '@/components/token/SwapPanel'
 import { useTokenMetadata } from '@/hooks/useTokenMetadata'
 import { useTokenInfo, useTokenList, type TokenInfo } from '@/hooks/useTokens'
-import { LAUNCHPAD_ADDRESS, explorerAddress } from '@/lib/chain'
+import { PRIMARY_LAUNCHPAD, explorerAddress } from '@/lib/chain'
 import { formatPrice, shortAddress } from '@/lib/format'
 import { Link, navigate } from '@/lib/router'
 
@@ -66,7 +66,7 @@ export function QwapPage({ selected }: { selected: Address | undefined }) {
         </p>
       </div>
 
-      {!LAUNCHPAD_ADDRESS ? (
+      {!PRIMARY_LAUNCHPAD ? (
         <div className="glass-card rounded-3xl p-8 text-sm text-pretty" style={{ color: 'var(--muted)' }}>
           The launchpad contract is not configured yet, so there are no tokens to swap. See <Link to="/docs/network-and-addresses" className="underline">Network and addresses</Link>.
         </div>
@@ -114,7 +114,7 @@ export function QwapPage({ selected }: { selected: Address | undefined }) {
                       <span className="mono text-sm" style={{ color: 'var(--accent-hover)' }}>${chosen.symbol}</span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-3 text-xs" style={{ color: 'var(--subtle)' }}>
-                      <StatusBadge stage={stageOf(chosen)} />
+                      <StatusBadge stage={stageOf(chosen)} version={chosen.version} />
                       <Link to={`/token/${chosen.token}`} className="underline underline-offset-2">Chart and history</Link>
                       <a href={explorerAddress(chosen.token)} target="_blank" rel="noopener noreferrer" className="mono flex items-center gap-1 underline underline-offset-2">
                         {shortAddress(chosen.token)} <ExternalLink className="size-3" />

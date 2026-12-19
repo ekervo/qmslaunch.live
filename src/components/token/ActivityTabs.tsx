@@ -3,7 +3,7 @@ import { ExternalLink } from 'lucide-react'
 import type { HistoryData } from '@/hooks/useTokenHistory'
 import type { TokenInfo } from '@/hooks/useTokens'
 import { useNow } from '@/hooks/useNow'
-import { DEAD_ADDRESS, LAUNCHPAD_ADDRESS, explorerAddress, explorerTx } from '@/lib/chain'
+import { DEAD_ADDRESS, explorerAddress, explorerTx, isLaunchpad } from '@/lib/chain'
 import { formatCompact, formatQms, formatSmall, formatTokens, shortAddress, timeAgo } from '@/lib/format'
 
 const TOTAL_SUPPLY = 1_000_000_000n * 10n ** 18n
@@ -32,7 +32,7 @@ export function ActivityTabs({ info, history, loading, failed, onRetry }: Activi
   const holders = useMemo(() => {
     const label = (address: string) => {
       const lower = address.toLowerCase()
-      if (lower === LAUNCHPAD_ADDRESS?.toLowerCase()) return 'Bonding curve'
+      if (isLaunchpad(lower)) return 'Bonding curve'
       if (lower === info.pair.toLowerCase()) return 'QWAP pool'
       if (lower === DEAD_ADDRESS.toLowerCase()) return 'Burn address'
       if (lower === info.creator.toLowerCase()) return 'Creator'

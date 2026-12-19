@@ -40,7 +40,7 @@ export function TokenHeader({ info, image, marketCap, change24h }: TokenHeaderPr
           <div className="flex flex-wrap items-center gap-2.5">
             <h1 className="display truncate text-3xl font-bold sm:text-4xl">{info.name}</h1>
             <span className="mono rounded-lg px-2.5 py-1 text-sm font-semibold" style={{ background: 'rgb(var(--tint) / 0.08)' }}>{info.symbol}</span>
-            <StatusBadge stage={stageOf(info)} />
+            <StatusBadge stage={stageOf(info)} version={info.version} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm" style={{ color: 'var(--subtle)' }}>
             <button onClick={() => void copy()} className="mono flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs" style={{ background: 'rgb(var(--tint) / 0.06)', border: '1px solid var(--border)' }} aria-label="Copy token address">

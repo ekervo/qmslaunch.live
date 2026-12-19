@@ -5,7 +5,7 @@ import { useTokenList } from '@/hooks/useTokens'
 import { useTradeStats } from '@/hooks/useTradeStats'
 import { useNow } from '@/hooks/useNow'
 import { useTokensMetadata } from '@/hooks/useTokenMetadata'
-import { LAUNCHPAD_ADDRESS } from '@/lib/chain'
+import { PRIMARY_LAUNCHPAD } from '@/lib/chain'
 import { buildRow, compare, type Row, type SortKey } from '@/lib/exploreRows'
 import { formatPrice, formatQms, timeAgo } from '@/lib/format'
 import type { TokenMetadata } from '@/lib/metadata'
@@ -71,7 +71,7 @@ export function TokenTable({ onOpen }: TokenTableProps) {
       .sort((a, b) => (descending ? -1 : 1) * compare(a, b, sortKey))
   }, [allRows, tab, withLinks, metadata, query, descending, sortKey])
 
-  if (!LAUNCHPAD_ADDRESS) return null
+  if (!PRIMARY_LAUNCHPAD) return null
 
   const selectTab = (next: ExploreTab) => {
     setTab(next)

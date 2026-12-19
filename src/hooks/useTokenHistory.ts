@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePublicClient } from 'wagmi'
 import { erc20Abi, getAbiItem, type Address, type Hex } from 'viem'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID } from '@/lib/chain'
+import { QMS_CHAIN_ID } from '@/lib/chain'
+import { isDexHidden } from '@/lib/denylist'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { pairAbi } from '@/lib/dexAbi'
 import { scanRanges } from '@/lib/logs'
@@ -48,19 +49,19 @@ const priceOf = (qms: bigint, tokens: bigint) => (tokens === 0n ? 0n : (qms * 10
  * Full trade history, DEX swaps and holder balances for one token. Logs are read from the exact block
  * the token was created in (and the pair from its graduation block), then only new blocks on refresh.
  */
-export function useTokenHistory(info: TokenInfo | undefined) {
+export function useTokenHistory(info: TokenInfo | undefined, dexPair?: Address) {
   const publicClient = usePublicClient({ chainId: QMS_CHAIN_ID })
   const queryClient = useQueryClient()
-  const key = ['token-history', LAUNCHPAD_ADDRESS, info?.token]
+  const key = ['token-history', info?.launchpad, info?.token, dexPair ?? null]
 
   return useQuery({
     queryKey: key,
-    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESS && info),
+    enabled: Boolean(publicClient && info),
     refetchInterval: 8_000,
     structuralSharing: false,
     queryFn: async (): Promise<HistoryData | undefined> => {
-      const launchpad = LAUNCHPAD_ADDRESS
-      if (!publicClient || !launchpad || !info) return undefined
+      if (!publicClient || !info) return undefined
+      const launchpad = info.launchpad
       const previous = queryClient.getQueryData<HistoryData>(key)
       const head = await publicClient.getBlockNumber()
       const earliest = head > MAX_LOOKBACK_BLOCKS ? head - MAX_LOOKBACK_BLOCKS : 0n
@@ -74,13 +75,24 @@ export function useTokenHistory(info: TokenInfo | undefined) {
         publicClient.getLogs({ address: launchpad, event: tradeEvent, args: { token: info.token }, fromBlock: from, toBlock: to })
       const fetchTransfers = (from: bigint, to: bigint) =>
         publicClient.getLogs({ address: info.token, event: transferEvent, fromBlock: from, toBlock: to })
+      // Swaps come from the legacy pair (once graduated) and from the new DEX pair when the token has one.
+      const swapPairs: Address[] = []
+      // A hidden (denylisted) pool never appears in the public trade list.
+      if (info.graduated && !isDexHidden(info.token, info.pair)) swapPairs.push(info.pair)
+      if (dexPair && !swapPairs.includes(dexPair)) swapPairs.push(dexPair)
       const fetchSwaps = async (from: bigint, to: bigint) => {
-        const swapFrom = info.graduated && info.graduatedBlock > 0n && info.graduatedBlock > from ? info.graduatedBlock : from
-        if (!info.graduated || swapFrom > to) return []
-        return publicClient.getLogs({ address: info.pair, event: swapEvent, fromBlock: swapFrom, toBlock: to })
+        const batches = await Promise.all(
+          swapPairs.map(async (pair) => {
+            const swapFrom = pair === info.pair && info.graduatedBlock > 0n && info.graduatedBlock > from ? info.graduatedBlock : from
+            if (swapFrom > to) return []
+            const logs = await publicClient.getLogs({ address: pair, event: swapEvent, fromBlock: swapFrom, toBlock: to })
+            return logs.map((log) => ({ log, pair }))
+          }),
+        )
+        return batches.flat()
       }
 
-      const dexLogs: Array<{ log: Awaited<ReturnType<typeof fetchSwaps>>[number]; transfers: Awaited<ReturnType<typeof fetchTransfers>> }> = []
+      const dexLogs: Array<{ log: Awaited<ReturnType<typeof fetchSwaps>>[number]['log']; pair: Address; transfers: Awaited<ReturnType<typeof fetchTransfers>> }> = []
       const results = await scanRanges(start, head, async (from, to) => {
         const [curve, transfers, swaps] = await Promise.all([fetchTrades(from, to), fetchTransfers(from, to), fetchSwaps(from, to)])
         return { curve, transfers, swaps }
@@ -110,13 +122,16 @@ export function useTokenHistory(info: TokenInfo | undefined) {
               block: log.blockNumber,
             })
           }
-          for (const log of swaps) dexLogs.push({ log, transfers })
+          for (const entry of swaps) dexLogs.push({ log: entry.log, pair: entry.pair, transfers })
         }
       }
 
       if (dexLogs.length > 0) {
-        const token0 = await publicClient.readContract({ address: info.pair, abi: pairAbi, functionName: 'token0' })
-        const tokenIsZero = token0.toLowerCase() === info.token.toLowerCase()
+        const zeroByPair = new Map<string, boolean>()
+        for (const pair of swapPairs) {
+          const token0 = await publicClient.readContract({ address: pair, abi: pairAbi, functionName: 'token0' })
+          zeroByPair.set(pair.toLowerCase(), token0.toLowerCase() === info.token.toLowerCase())
+        }
         const wanted = [...new Set(dexLogs.map(({ log }) => log.blockNumber))].filter((block) => !blockTimes.has(block.toString()))
         const lookups = wanted.slice(-MAX_TIMESTAMP_LOOKUPS)
         for (let i = 0; i < lookups.length; i += 40) {
@@ -129,7 +144,8 @@ export function useTokenHistory(info: TokenInfo | undefined) {
         const span = Number(head - startBlock) || 1
         const estimate = (block: bigint) => Math.round(startTime + ((Number(headBlock.timestamp) - startTime) * Number(block - startBlock)) / span)
 
-        for (const { log, transfers } of dexLogs) {
+        for (const { log, pair, transfers } of dexLogs) {
+          const tokenIsZero = zeroByPair.get(pair.toLowerCase()) ?? false
           const { amount0In, amount1In, amount0Out, amount1Out, to, sender } = log.args
           if (amount0In === undefined || amount1In === undefined || amount0Out === undefined || amount1Out === undefined) continue
           const tokenIn = tokenIsZero ? amount0In : amount1In
@@ -143,8 +159,8 @@ export function useTokenHistory(info: TokenInfo | undefined) {
           const sameTx = transfers.filter((entry) => entry.transactionHash === log.transactionHash)
           const trader =
             (isBuy
-              ? sameTx.find((entry) => entry.args.from?.toLowerCase() === info.pair.toLowerCase())?.args.to
-              : sameTx.find((entry) => entry.args.to?.toLowerCase() === info.pair.toLowerCase())?.args.from) ??
+              ? sameTx.find((entry) => entry.args.from?.toLowerCase() === pair.toLowerCase())?.args.to
+              : sameTx.find((entry) => entry.args.to?.toLowerCase() === pair.toLowerCase())?.args.from) ??
             (isBuy ? to : sender) ??
             ZERO
           trades.push({

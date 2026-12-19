@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { Loader2 } from 'lucide-react'
 import type { TokenInfo } from '@/hooks/useTokens'
 import { useTx } from '@/hooks/useTx'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID, explorerTx } from '@/lib/chain'
+import { QMS_CHAIN_ID, explorerTx } from '@/lib/chain'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { isUserCancel, parseTxError } from '@/lib/errors'
 import { applySlippage, formatBps, formatQms, formatTokens, parseInputAmount, sanitizeDecimal } from '@/lib/format'
@@ -41,9 +41,9 @@ export function SellForm({ info, slippageBps }: SellFormProps) {
     address: info.token,
     abi: erc20Abi,
     functionName: 'allowance',
-    args: address && LAUNCHPAD_ADDRESS ? [address, LAUNCHPAD_ADDRESS] : undefined,
+    args: address && info.launchpad ? [address, info.launchpad] : undefined,
     chainId: QMS_CHAIN_ID,
-    query: { enabled: Boolean(address && LAUNCHPAD_ADDRESS), refetchInterval: 4_000 },
+    query: { enabled: Boolean(address && info.launchpad), refetchInterval: 4_000 },
   })
 
   const sellable = CURVE_SUPPLY - info.curveTokensRemaining
@@ -52,12 +52,12 @@ export function SellForm({ info, slippageBps }: SellFormProps) {
 
   const { data: quote, isFetching } = useQuery({
     queryKey: ['quote-sell', info.token, tokens?.toString()],
-    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESS && tokens && !exceedsCurve),
+    enabled: Boolean(publicClient && info.launchpad && tokens && !exceedsCurve),
     refetchInterval: 4_000,
     queryFn: async () => {
-      if (!publicClient || !LAUNCHPAD_ADDRESS || !tokens) return undefined
+      if (!publicClient || !info.launchpad || !tokens) return undefined
       const [qmsOut, feeQms, feeBps] = await publicClient.readContract({
-        address: LAUNCHPAD_ADDRESS,
+        address: info.launchpad,
         abi: launchpadAbi,
         functionName: 'quoteSell',
         args: [info.token, tokens],
@@ -75,18 +75,18 @@ export function SellForm({ info, slippageBps }: SellFormProps) {
   }
 
   const submit = async () => {
-    if (!LAUNCHPAD_ADDRESS || !tokens || !quote || quote.qmsOut === 0n) return
+    if (!info.launchpad || !tokens || !quote || quote.qmsOut === 0n) return
     try {
       if ((allowance ?? 0n) < tokens) {
         setStep('approve')
         await send({
           to: info.token,
-          data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [LAUNCHPAD_ADDRESS, tokens] }),
+          data: encodeFunctionData({ abi: erc20Abi, functionName: 'approve', args: [info.launchpad, tokens] }),
         })
       }
       setStep('sell')
       const receipt = await send({
-        to: LAUNCHPAD_ADDRESS,
+        to: info.launchpad,
         data: encodeFunctionData({ abi: launchpadAbi, functionName: 'sell', args: [info.token, tokens, minOut] }),
       })
       toast.success(`Sold ${info.symbol}`, {

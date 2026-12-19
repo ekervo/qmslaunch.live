@@ -6,17 +6,28 @@ import { SellForm } from '@/components/SellForm'
 import { GraduationPanel } from '@/components/GraduationPanel'
 import { SlippageControl } from '@/components/SlippageControl'
 import { stageOf } from '@/components/StatusBadge'
-import { DexSwap } from './DexSwap'
+import { useDexPool } from '@/hooks/useDexPool'
+import { DexSwap, DexSwapPending } from './DexSwap'
 
-/** Swap box: curve buy/sell before graduation, QWAP router swap after. */
+/**
+ * Swap box. While the curve is open it trades against the bonding curve. After graduation it swaps on the new
+ * UniswapV2-compatible DEX, but only for tokens that graduated through Launchpad V2 and are not hidden. Graduated
+ * Launchpad V1 tokens (and hidden pools) keep the disabled notice instead of a transaction that could not work.
+ */
 export function SwapPanel({ info }: { info: TokenInfo }) {
   const [tab, setTab] = useState<'buy' | 'sell'>('buy')
   const [slippageBps, setSlippageBps] = useState(200)
   const [showSlippage, setShowSlippage] = useState(false)
   const stage = stageOf(info)
+  const { pool } = useDexPool(info)
+  const dexReady = Boolean(pool?.hasLiquidity)
+  const onDex = dexReady && stage === 'graduated'
+  const showControls = stage === 'curve' || (stage === 'graduated' && dexReady)
 
   return (
     <section className="glass-card rounded-3xl p-5" aria-label="Swap">
+      {!showControls && <h2 className="display mb-4 text-lg">Swap</h2>}
+      {showControls && (<>
       <div className="mb-4 flex items-center justify-between gap-3">
         <div role="tablist" className="inline-flex gap-1 rounded-xl p-1 glass-inner">
           {(['buy', 'sell'] as const).map((value) => (
@@ -47,12 +58,14 @@ export function SwapPanel({ info }: { info: TokenInfo }) {
           <SlippageControl bps={slippageBps} onChange={setSlippageBps} />
         </div>
       )}
+      </>)}
 
-      {stage === 'curve' && (tab === 'buy' ? <BuyForm info={info} slippageBps={slippageBps} /> : <SellForm info={info} slippageBps={slippageBps} />)}
+      {stage === 'curve' && !onDex && (tab === 'buy' ? <BuyForm info={info} slippageBps={slippageBps} /> : <SellForm info={info} slippageBps={slippageBps} />)}
+      {onDex && pool && <DexSwap info={info} pool={pool} tab={tab} slippageBps={slippageBps} />}
       {stage === 'pending' && <GraduationPanel info={info} stage={stage} />}
       {stage === 'graduated' && (
         <div className="space-y-4">
-          <DexSwap info={info} tab={tab} slippageBps={slippageBps} />
+          {!dexReady && <DexSwapPending info={info} pool={pool} />}
           <GraduationPanel info={info} stage={stage} />
         </div>
       )}

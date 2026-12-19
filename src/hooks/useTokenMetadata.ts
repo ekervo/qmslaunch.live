@@ -1,28 +1,27 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { usePublicClient } from 'wagmi'
 import { getAbiItem } from 'viem'
-import { LAUNCHPAD_ADDRESS, QMS_CHAIN_ID } from '@/lib/chain'
+import { QMS_CHAIN_ID } from '@/lib/chain'
 import { launchpadAbi } from '@/lib/launchpadAbi'
 import { parseMetadata, type TokenMetadata } from '@/lib/metadata'
 import type { TokenInfo } from './useTokens'
 
 const metadataEvent = getAbiItem({ abi: launchpadAbi, name: 'TokenMetadata' })
 
-type MetadataSource = Pick<TokenInfo, 'token' | 'creator' | 'createdBlock'>
+type MetadataSource = Pick<TokenInfo, 'token' | 'creator' | 'createdBlock' | 'launchpad'>
 type Client = NonNullable<ReturnType<typeof usePublicClient>>
 
 /** Shared by the single and bulk hooks so both use one cache entry per token. */
 function metadataQuery(publicClient: Client | undefined, info: MetadataSource | undefined) {
   return {
-    queryKey: ['token-metadata', LAUNCHPAD_ADDRESS, info?.token],
-    enabled: Boolean(publicClient && LAUNCHPAD_ADDRESS && info),
+    queryKey: ['token-metadata', info?.launchpad, info?.token],
+    enabled: Boolean(publicClient && info),
     staleTime: Infinity,
     gcTime: 60 * 60_000,
     queryFn: async (): Promise<TokenMetadata> => {
-      const launchpad = LAUNCHPAD_ADDRESS
-      if (!publicClient || !launchpad || !info) return {}
+      if (!publicClient || !info) return {}
       const logs = await publicClient.getLogs({
-        address: launchpad,
+        address: info.launchpad,
         event: metadataEvent,
         args: { token: info.token },
         fromBlock: info.createdBlock,

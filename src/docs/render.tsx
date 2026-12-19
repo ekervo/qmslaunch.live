@@ -9,6 +9,8 @@ export interface DocContext {
   factory: string
   dexRouter: string
   launchpadV2: string
+  lpVault: string
+  profiles: string
   dexFactory: string
   wqms: string
   /** This site's origin, used in API examples. */
@@ -19,7 +21,7 @@ export interface DocContext {
 
 /** Replace {placeholders} with live values. Unknown placeholders are left as-is. */
 export function fill(text: string, context: DocContext): string {
-  return text.replace(/\{(target|fee|launchpad|launchpadV2|router|factory|dexRouter|dexFactory|wqms|origin|startCap|gradCap)\}/g, (_, key: keyof DocContext) => context[key])
+  return text.replace(/\{(target|fee|launchpad|launchpadV2|lpVault|profiles|router|factory|dexRouter|dexFactory|wqms|origin|startCap|gradCap)\}/g, (_, key: keyof DocContext) => context[key])
 }
 
 const INLINE = /(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g

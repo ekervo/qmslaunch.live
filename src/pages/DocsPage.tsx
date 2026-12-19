@@ -1,21 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, ArrowRight, Info, TriangleAlert } from 'lucide-react'
+import { useReadContract } from 'wagmi'
 import { DOC_GROUPS, DOC_PAGES, findDoc } from '@/docs'
 import { fill, renderInline, type DocContext } from '@/docs/render'
 import { slugify, type DocBlock } from '@/docs/types'
 import { BrandLogo } from '@/components/BrandLogo'
 import { useDisplayParams } from '@/components/about/useDisplayParams'
-import { DEX_FACTORY_V2_ADDRESS, DEX_ROUTER_V2_ADDRESS, LAUNCHPAD_ADDRESS, LAUNCHPAD_V2_ADDRESS, QMS_FACTORY_V2_ADDRESS, QWAP_ROUTER_ADDRESS, WQMS_ADDRESS } from '@/lib/chain'
+import { DEX_FACTORY_V2_ADDRESS, DEX_ROUTER_V2_ADDRESS, LAUNCHPAD_ADDRESS, LAUNCHPAD_V2_ADDRESS, LP_VAULT_ADDRESS, PROFILES_ADDRESS, QMS_CHAIN_ID, QMS_FACTORY_V2_ADDRESS, QWAP_ROUTER_ADDRESS, WQMS_ADDRESS } from '@/lib/chain'
+import { launchpadV2ExtraAbi } from '@/lib/dexV2Abi'
 import { formatCompact } from '@/lib/format'
 import { Link, useLocation } from '@/lib/router'
 
 function useDocContext(): DocContext {
+  // The V2 vault is fixed at deployment: read it from the contract when its env variable is not set.
+  const { data: vaultOnChain } = useReadContract({
+    address: LAUNCHPAD_V2_ADDRESS,
+    abi: launchpadV2ExtraAbi,
+    functionName: 'lpVault',
+    chainId: QMS_CHAIN_ID,
+    query: { enabled: Boolean(LAUNCHPAD_V2_ADDRESS && !LP_VAULT_ADDRESS), staleTime: Infinity },
+  })
   const { targetText, feeText, targetNumber } = useDisplayParams()
   return {
     target: targetText,
     fee: feeText,
     launchpad: LAUNCHPAD_ADDRESS ?? 'not deployed yet',
     launchpadV2: LAUNCHPAD_V2_ADDRESS ?? 'not deployed yet',
+    lpVault: LP_VAULT_ADDRESS ?? vaultOnChain ?? 'not deployed yet',
+    profiles: PROFILES_ADDRESS ?? 'not deployed yet',
     router: QWAP_ROUTER_ADDRESS ?? 'not set yet',
     factory: QMS_FACTORY_V2_ADDRESS,
     dexRouter: DEX_ROUTER_V2_ADDRESS ?? 'not deployed yet',

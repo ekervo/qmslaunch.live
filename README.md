@@ -1,122 +1,121 @@
 # QMS PAD
 
-A token launchpad for QMS Testnet 2. Anyone can launch a token for 0.1 QMS, trade it on a bonding curve, and watch it graduate into the QWAP DEX with its liquidity burned once the curve collects its graduation target (1,000 QMS by default).
+QMS PAD is a fair-launch token platform for **QMS Testnet 2** (chain ID 19480). Anyone can launch a token for a small fee, everyone trades it on a bonding curve, and when the curve has raised its target the token graduates to the QWAP DEX with its liquidity locked for good.
 
+Every token has a fixed supply of 1,000,000,000: 800,000,000 are sold on the curve and 200,000,000 are held back for DEX liquidity. A trading fee that starts at 10% and falls to 1% over the first minute discourages sniping, and it is split 70% to the token creator and 30% to the platform, paid inside each trade.
 
-## What it does
+> QMS PAD runs on a test network. Test QMS and every token launched here have no real value, and the contracts have not had an independent third-party audit.
 
-- An About page (`/about`) explains the curve, graduation, the 10% to 1% anti-sniper fee, the 70/30 fee split and creator earnings, with a fee calculator and FAQ.
-- Header with page tabs, search (name, ticker or address), faucet link, dark/light theme toggle and wallet connect.
-- Built-in documentation (`/docs`) for this project: how it works, fees, graduation, creator earnings, contract reference and FAQ, with a sidebar and an on-page table of contents.
-- A QWAP page (`/qwap`) lists every token launched here so users can swap them: graduated tokens through their QWAP pool, live tokens on their curve.
-- Profile page (editable display name; shown in the Creator column instead of the wallet address. Public once the optional QMSProfiles registry is deployed, otherwise saved in your browser only) with your QMS balance, portfolio value, curve PnL, holdings, launched tokens, trade history and creator-fee claims
-- Explore page with a Trending carousel (top tokens by 24h volume), tabs (Market cap, New, Active, Near graduation, Graduated), a "Has links" filter, search and list or grid view. Browse every launch in a sortable, searchable table (market cap, 24h volume, trades, 24h change, price graph, graduation progress), filtered by Live or Graduated.
-- Create a token on one page (token details, links, launch terms): logo, name, ticker, description and X, Telegram and website links, with a live preview. The creation fee is 0.1 QMS by default. Details are saved in the launch transaction logs, with no server.
-- Each token has its own page (`/token/<address>`) with a candlestick chart (market cap or price; 1m to 1D), price, market cap, 24h volume, holders, a full trades and holders history, the creator's description and links, a trust card and the swap box.
-- Swap on the bonding curve while a token is live. After graduation the swap box trades through the QWAP router.
-- Buy and sell on the curve with a slippage setting and a live quote.
-- New tokens charge an anti-sniper trading fee that falls from 10.00% to 1.00% over the first 60 seconds.
-- Trading fees split 70% to the token creator and 30% to the platform.
-- When a curve has collected its graduation target (1,000 QMS by default, fixed per token at creation), the token graduates to the QWAP router and the LP tokens are burned. If automatic graduation does not complete, anyone can press "Graduate to Router".
-- The contract owner can change the creation fee and graduation target for future tokens. Existing tokens keep their original target.
-- The app prompts your wallet to add and switch to QMS Testnet 2 (chain ID 19480).
+## Features
+
+- **Explore**: trending carousel (top tokens by 24h volume), tabs (Market cap, New, Active, Near graduation, Graduated), search, a "Has links" filter, list and grid views, sortable table with 24h volume, trades, price graph and graduation progress.
+- **Create**: one page with token details, links and the launch terms, a live preview and an AI assistant that drafts the name, ticker and description. The logo, description and links are written to the launch transaction logs, so no server is needed.
+- **Token page** (`/token/<address>`): candlestick chart (market cap or price, 1m to 1D), full trade and holder history, the creator details, a trust summary and the swap box.
+- **Swap**: on the bonding curve while a token is live, and on the DEX pool after it graduates through Launchpad V2. A QWAP page (`/qwap`) lists every launched token.
+- **Profile**: editable display name, balance, portfolio value, curve profit and loss, holdings, created tokens, trade history and the fees you earned. A claim box appears only if a fee could not be delivered.
+- **Docs** (`/docs`): the project documentation, including the public developer API, with a sidebar and an on-page contents list.
+- **Developer API** (`/api/...`): read endpoints and unsigned-transaction preparation for scripts and AI agents.
+- **Finality badge**: shows the latest finalized block of QMS's post-quantum finality layer.
+- Light and dark themes.
+
+## Contracts
+
+| Contract | Role |
+|---|---|
+| `QMSLaunchpad` (V1) | Creates tokens and runs their curves. Deployed and immutable, bound to the first QWAP router. |
+| `QMSLaunchpadV2` | Same curves and fees. Creates the DEX pair at graduation at the final curve price and sends the LP to a permanent vault. |
+| `QMSLPVault` | Holds graduation LP tokens forever. It has no function that can move them out. |
+| `QMSPairV2`, `QMSFactoryV2`, `QMSRouterV2` | The UniswapV2-compatible DEX (pools, pool creation, swaps). |
+| `QMSProfiles` | Optional public registry of wallet display names. |
+
+V1 tokens keep trading on their curve and cannot swap after graduation (their legacy pool has no swap function). New tokens are created on V2 once it is configured. See `/docs/launchpad-versions` for the full comparison.
 
 ## Tech stack
 
 - React 18, Vite, TypeScript, Tailwind CSS
 - wagmi, viem, ConnectKit, lightweight-charts
-- Solidity 0.8.28 with Foundry (contract in `contracts/QMSLaunchpad.sol`)
+- Solidity 0.8.28 with Foundry. Dependencies are vendored in `lib/`
+- Serverless API in `api/` (Vercel functions), served by Vite in development
 
-## Development
+## Getting started
 
 Prerequisites: [Bun](https://bun.sh) and [Foundry](https://book.getfoundry.sh).
 
 ```bash
 bun install
-cp .env.example .env     # then fill in the values below
-bun run dev              # app on http://localhost:5173
-bunx vite build          # production build
-bun run contracts:setup  # only if lib/ is empty: reinstalls the Solidity dependencies
-bun run contracts:build  # compile the contract
-bun run contracts:test   # run the Foundry tests
-bun run check            # lint and typecheck
+cp .env.example .env     # then fill it in (see below)
+bun run dev              # http://localhost:5173, API at /api/...
 ```
 
-### Environment variables
+If `forge build` cannot find a library, run `bun run contracts:setup`.
 
-| Name | Purpose |
-| --- | --- |
-| `NEXT_PUBLIC_LAUNCHPAD_ADDRESS` | Deployed QMSLaunchpad address the app reads and writes. `VITE_LAUNCHPAD_ADDRESS` also works. |
-| `NEXT_PUBLIC_QWAP_ROUTER_ADDRESS` | QWAP router address (shown in the footer). `VITE_QWAP_ROUTER_ADDRESS` also works. |
-| `PRIVATE_KEY` | Deployment only. Throwaway testnet key that pays gas. |
-| `PLATFORM_FEE_RECIPIENT` | Deployment only. Receives the creation fee and the platform share of trading fees. |
-| `QWAP_ROUTER_ADDRESS` | Deployment only. QWAP router the launchpad graduates into (your own router address). |
+## Environment variables
 
-### Deploy the contract to QMS Testnet 2
+Public values (used by the app and the API):
 
-Get test QMS from https://faucet.testnet.qms.finance, set the three deployment variables in `.env`, then run:
+| Variable | Purpose |
+|---|---|
+| `NEXT_PUBLIC_LAUNCHPAD_ADDRESS` | Launchpad V1 |
+| `NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS` | Launchpad V2. New tokens are created here when set |
+| `NEXT_PUBLIC_LP_VAULT_ADDRESS` | The V2 LP vault (shown in the interface) |
+| `NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS`, `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS` | The swap-capable DEX |
+| `NEXT_PUBLIC_QWAP_ROUTER_ADDRESS`, `NEXT_PUBLIC_QMS_FACTORY_V2_ADDRESS` | The legacy router and factory V1 graduates into |
+| `NEXT_PUBLIC_WQMS_ADDRESS` | Wrapped QMS (defaults to the Testnet 2 deployment) |
+| `NEXT_PUBLIC_PROFILES_ADDRESS` | Optional name registry. Without it names stay in the browser |
+| `NEXT_PUBLIC_DEX_DENYLIST` | Comma-separated token or pair addresses to hide in the app and API (application level only) |
 
-```bash
-bun run deploy:qms
+Secrets (server side only, never commit them):
+
+| Variable | Purpose |
+|---|---|
+| `DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY` | Optional keys for the AI assistant. Without one a built-in suggestion is used |
+| `PRIVATE_KEY` | Deployer key, used only by the deploy scripts |
+| `PLATFORM_FEE_RECIPIENT` | Wallet that receives platform fees (Launchpad V2 deploy) |
+
+Optional deploy overrides: `QWAP_ROUTER`, `FACTORY`, `WQMS_ADDRESS`, `LP_VAULT`, `FEE_TO_SETTER`, `ALLOW_ANY_CHAIN`.
+
+## Scripts
+
+| Command | What it does |
+|---|---|
+| `bun run dev` | Development server with the API |
+| `bun run build`, `bun run preview` | Production build and preview |
+| `bun run check` | Linter and type checker |
+| `bun run contracts:build`, `forge test -j 1` | Compile and test the contracts (use `-j 1`: two deploy-script tests share environment variables) |
+| `bun run test:e2e` | Local-chain end-to-end checks of the API rules: V1 tokens stay `409`, a hidden pool disappears, a V2 token graduates, locks its LP and swaps both ways |
+| `bun run deploy:dex` | Deploy QMSFactoryV2 and QMSRouterV2 |
+| `bun run deploy:launchpad-v2` | Deploy QMSLaunchpadV2 and its LP vault |
+| `bun run deploy:profiles` | Deploy the name registry |
+| `bun run deploy:qms` | Deploy Launchpad V1 (legacy) |
+
+Deploy in this order: DEX, Launchpad V2, then the optional name registry. Put the printed addresses in `.env` and restart. Full steps, the verification commands and the owner operations are in `/docs/deploy-and-operate`.
+
+## Public API
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/tokens` | Launches from every launchpad, with `launchpadVersion` |
+| `GET /api/pairs` | DEX pairs and whether each can swap |
+| `GET /api/finality` | Latest and finalized blocks |
+| `POST /api/agent/prepare-tx` | Unsigned `createToken`, `buy` and `sell` transactions |
+| `POST /api/ai/generate-token` | AI token idea (same origin, rate limited) |
+
+Examples and the response formats are in `/docs/developer-api`. The API never signs or sends a transaction.
+
+## Deploying the app
+
+The app builds to static files and every file in `api/` becomes a serverless function on Vercel. Set the same environment variables in the project settings. `vercel.json` keeps page routes working.
+
+## Project layout
+
+```
+contracts/   Solidity sources, tests (test/), deploy scripts (script/)
+api/         Serverless endpoints and shared code (_lib/)
+src/         The app: pages, components, hooks, docs content (docs/)
+scripts/     Setup, end-to-end checks and deploy helpers
+lib/         Vendored Solidity dependencies
 ```
 
-> Solidity dependencies (OpenZeppelin and forge-std) are included in `lib/`, so `forge build` works without `npm install`. If `lib/` arrives empty, run `bun run contracts:setup` or `bash scripts/setup-contracts.sh`.
+## Security
 
-This runs `forge script` against `https://rpc.testnet.qms.finance` with chain ID 19480 and the `--legacy` gas flag. Copy the printed address into `NEXT_PUBLIC_LAUNCHPAD_ADDRESS` and restart `bun run dev`.
-
-### Change launch parameters (owner only)
-
-```bash
-cast send $NEXT_PUBLIC_LAUNCHPAD_ADDRESS "setLaunchParams(uint256,uint256)" 1000ether 0.1ether \
-  --rpc-url https://rpc.testnet.qms.finance --private-key $PRIVATE_KEY --legacy
-```
-
-The graduation target must be between 1 and 1,000,000 QMS and the creation fee at most 100 QMS.
-
-Useful links: [QMSScan](https://testnet.qmsscan.io).
-
-
-## Optional: public profile names
-
-Deploy the small `QMSProfiles` registry with `bun run deploy:profiles` (needs `PRIVATE_KEY` in `.env`), then set `NEXT_PUBLIC_PROFILES_ADDRESS` to the printed address and restart the dev server. Anyone can then set a name on the Profile page (one small transaction) and it replaces their address in the Creator column for everyone. Names are self-chosen and not unique, so hover the name to see the full address.
-
-## Developer API
-
-Serverless functions in `api/` (they run on Vercel and are also served by `bun run dev`):
-
-- `GET /api/tokens`, `GET /api/pairs`, `GET /api/finality`: cached, CORS-enabled reads of the launchpad, the pair factory and the chain's latest versus finalized block.
-- `POST /api/agent/prepare-tx`: unsigned transactions for `createToken`, `buy` and `sell`, for AI agents. Nothing is signed or sent.
-- `POST /api/ai/generate-token`: token name, ticker and description from an idea (the Create page's "Generate with AI"). Uses DeepSeek when `DEEPSEEK_API_KEY` is set, then OpenRouter when `OPENROUTER_API_KEY` is set, then a built-in suggestion. Limited to 10 requests per minute per IP.
-
-Examples with `curl` are in the Docs page (`/docs/developer-api`).
-
-### Deploy to Vercel
-
-Import the repository on Vercel. The build command is `bun run build`, the output folder is `dist`, and `vercel.json` keeps page routes working. Add `DEEPSEEK_API_KEY` (optional) and the variables from `.env.example` in the project settings.
-
-### Deploy the swap-capable DEX
-
-The first QMSFactoryV2 and QMSRouterV2 on Testnet 2 only support adding liquidity, so graduated tokens could not be swapped. `contracts/` now has a standard UniswapV2-compatible DEX: `QMSPairV2`, `QMSFactoryV2` and `QMSRouterV2` (WQMS is the wrapped QMS).
-
-1. Put `PRIVATE_KEY` (a funded testnet key) in `.env`. `FEE_TO_SETTER` and `WQMS_ADDRESS` are optional (they default to the deployer and `0x60341e7303606Ed0E5B94a95B56a2150d2314432`).
-2. Deploy with `bun run deploy:dex`, which runs
-   `forge script contracts/script/DeployDexV2.s.sol:DeployDexV2 --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy`
-3. Copy the two printed lines into `.env` (and your Vercel project settings), then restart the dev server:
-   `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS=...` and `NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS=...`
-
-The token page, the QWAP page and `POST /api/agent/prepare-tx` then swap through the new router whenever a token has a funded pool there. QMSLaunchpad is bound to the router it was deployed with, so tokens graduating from the current launchpad still land in the legacy pool. Deploy a launchpad with the new router address to graduate into the new DEX.
-
-## Launchpad V1 and V2
-
-- **V1** (`NEXT_PUBLIC_LAUNCHPAD_ADDRESS`) is deployed and immutable. Its tokens trade on their bonding curve, and after graduation the API answers `409 token_graduated` (their liquidity sits in the legacy pool, which has no swap function). V1 tokens are never routed to the new DEX.
-- **V2** (`NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS`, deploy with `bun run deploy:launchpad-v2`) creates the DEX pair only when a token graduates, adds the liquidity at the final curve price and sends the LP to a permanent vault. Only V2 graduates are offered swaps (`swapSupported: true` in `/api/pairs`). New tokens are created on V2 once it is configured.
-- **Hidden pools:** `NEXT_PUBLIC_DEX_DENYLIST` (plus the built-in default) removes pools from the swap UI, DEX quotes, trade lists and API. It is an application-level filter only and cannot stop direct onchain calls.
-
-## Tests
-
-- `forge test -j 1` runs the contract suites (use `-j 1`: two deploy-script tests share process environment variables).
-- `bun run test:e2e` starts a local chain and checks the three rules end to end through the API: V1 tokens stay `409`, a hidden pool disappears, and a V2 token graduates, receives its LP automatically and swaps both ways.
-
-## Claiming fees
-
-The Profile page has a **Fees** card. Trade fees are paid to the creator and the platform fee wallet automatically inside every trade, so there is nothing to claim in the normal case; the card explains this, shows what the wallet has earned so far, and lets a wallet claim a fee that could not be delivered. Creators see their unpaid creator fees per launchpad (V1 and V2) and claim them to their own wallet. The platform fee recipient wallet also sees the platform fees and claims them; the contract owner sees them too but only the recipient can claim. Trade fees are paid per trade, so these amounts only cover fees a wallet could not receive directly.
+Fees are paid inside each trade, the supply is fixed, and the owner can neither pause trading nor touch curve funds or LP tokens. Display names and token details are written by their creators and are not verified. A hidden pool is hidden only in this app and API: anyone can still call the contracts directly. Read `/docs/security` before relying on anything here.

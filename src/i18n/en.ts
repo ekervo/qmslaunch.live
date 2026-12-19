@@ -16,8 +16,8 @@ export const en = {
   about: {
     heroTitle: 'Token launchpad on QMS.',
     heroBody:
-      'Fair launches on a bonding curve, automatic graduation to the QWAP DEX with burned liquidity, and a 70% creator share of every trading fee.',
-    chips: ['Curve to DEX', 'LP burned', '70% of fees to creators'],
+      'Fair launches on a bonding curve, automatic graduation to the QWAP DEX with permanently locked liquidity, and a 70% creator share of every trading fee.',
+    chips: ['Curve to DEX', 'LP locked', '70% of fees to creators'],
     ctaExplore: 'Explore launches',
     ctaCreate: 'Launch a token',
     live: 'Live',
@@ -31,7 +31,7 @@ export const en = {
       bullets: [
         { label: 'Graduation target', text: '{target} QMS raised on the curve before liquidity moves (set per token at creation)' },
         { label: '20% of supply reserved', text: '200M tokens are paired with the curve QMS on the QWAP router' },
-        { label: 'LP tokens burned', text: 'Liquidity is sent to 0x…dEaD and stays locked forever' },
+        { label: 'LP tokens locked', text: 'The LP tokens go to a permanent vault (the burn address on Launchpad V1), so the liquidity stays locked forever' },
       ],
       curveLabel: 'Bonding curve (illustrative)',
       curveX: 'Tokens sold',
@@ -44,7 +44,7 @@ export const en = {
     features: [
       { title: 'Token launch', body: 'Name and ticker, one transaction. A fixed 1,000,000,000 supply with no presale and no whitelist.' },
       { title: 'Bonding curve', body: 'Trade instantly at an automatic price. Every buy moves the price up the curve, every sell moves it down.' },
-      { title: 'DEX transition', body: 'A full curve moves to a QWAP pool and the LP tokens are burned, so liquidity cannot be pulled.' },
+      { title: 'DEX transition', body: 'A full curve moves to a QWAP pool and the LP tokens are locked for good, so liquidity cannot be pulled.' },
       { title: 'Anti-sniper fee', body: 'The first minute charges up to 10% and decays to 1%, so bots cannot front-run a launch for free.' },
       { title: 'Creator fees', body: '70% of every trading fee goes straight to the token creator, in QMS, on every buy and sell.' },
       { title: 'Safe by design', body: 'Failed payouts are held for you to claim, and nobody can freeze a curve or take its funds.' },
@@ -79,7 +79,7 @@ export const en = {
       items: [
         { title: 'Target fixed at creation', body: 'Each token remembers the graduation target in force when it was created. If the owner changes the launch settings later, existing tokens are not affected.' },
         { title: 'Capped buys with refunds', body: 'A buy that would overshoot the target is capped at exactly the amount needed. The unused QMS is refunded to the buyer in the same transaction.' },
-        { title: 'Liquidity added to the router', body: 'The QMS raised and 200M reserved tokens are added to the QWAP router as liquidity. The LP tokens go to the dead address 0x…dEaD and are burned.' },
+        { title: 'Liquidity added to the router', body: 'The QMS raised and 200M reserved tokens are added to the QWAP router as liquidity. The LP tokens are locked for good: sent to a permanent vault on Launchpad V2, or to the burn address 0x…dEaD on V1.' },
         { title: 'Curve closes', body: 'After graduation the token is marked graduated, curve buying and selling stop, and trading continues on QWAP.' },
         { title: 'Manual fallback', body: 'If the automatic step cannot finish, a "Graduate to Router" button appears on the token and anyone can complete it.' },
         { title: 'Protected pool', body: 'Each token has its own pair, locked against transfers until graduation, so nobody can pre-seed the pool at a distorted price.' },
@@ -92,7 +92,7 @@ export const en = {
         '70% of every trading fee is sent to the creator wallet in the same transaction as the trade.',
         'The early anti-sniper window pays the most: up to 10% of the first trades, 70% of it to the creator.',
         'If a creator wallet cannot receive QMS (for example a contract that rejects it), the share is kept for them and a Claim button appears in the header.',
-        'Liquidity is burned at graduation, so a creator cannot remove it.',
+        'Liquidity is locked at graduation, so a creator cannot remove it.',
       ],
       exampleTitle: 'Example',
       example: 'A 100 QMS buy after the first minute pays a 1.00 QMS fee: 0.70 QMS to the creator and 0.30 QMS to the platform.',
@@ -102,13 +102,13 @@ export const en = {
     steps: [
       { title: 'Create', body: 'Pick a name and ticker. Your token goes live on its own bonding curve the moment the transaction confirms.' },
       { title: 'Trade on the curve', body: 'Anyone can buy and sell at a price set by the curve. Graduation happens once the curve raises its target.' },
-      { title: 'Graduate to the DEX', body: 'At 100% the curve QMS and 200M reserved tokens move into the QWAP router. The LP tokens are burned and trading continues on the DEX.' },
+      { title: 'Graduate to the DEX', body: 'At 100% the curve QMS and 200M reserved tokens move into the QWAP router. The LP tokens are locked for good and trading continues on the DEX (V1 tokens keep their legacy pool, which cannot swap).' },
     ],
     faqTitle: 'FAQ',
     faqMore: 'Read the full FAQ in the docs',
     faq: [
       { q: 'What is a bonding curve?', a: 'A smart contract that is always ready to buy and sell a token. The price follows a formula: it rises as people buy and falls as they sell. No order book, no presale.' },
-      { q: 'What happens at graduation?', a: 'When the curve raises its target, the QMS in the curve and the reserved tokens are added as liquidity to the QWAP router and the LP tokens are burned. Trading continues on the DEX.' },
+      { q: 'What happens at graduation?', a: 'When the curve raises its target, the QMS in the curve and the reserved tokens are added as liquidity to the QWAP DEX and the LP tokens are locked for good. Trading continues on the DEX for tokens launched on Launchpad V2.' },
       { q: 'What are the fees?', a: 'A trading fee that starts at 10% and falls to 1% after the first minute. 70% goes to the token creator and 30% to the platform. Creating a token costs a one-time fee shown before you confirm.' },
       { q: 'How do creators get paid?', a: 'The creator share is sent inside every buy and sell. If a wallet cannot receive it, the amount is held and can be claimed from the header.' },
       { q: 'Do testnet tokens have any value?', a: 'No. Test QMS and every token launched here have no real value and cannot be redeemed for anything.' },

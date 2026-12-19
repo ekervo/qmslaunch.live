@@ -143,44 +143,10 @@ export const developers: DocPage[] = [
         t: 'p',
         text: 'Other responses: `409 dex_not_supported` (a V1 token asked for `venue: "dex"` while its curve is still open), `409 dex_pool_unavailable` (a V2 token that has no funded pool yet, or whose pool is not offered) and `409 pending_graduation` (the curve is full, call `graduate(token)`). Unknown tokens answer `404 token_not_found`.',
       },
-      { t: 'h2', text: 'Deploy the swap-capable DEX' },
+      { t: 'h2', text: 'Launchpad versions in the API' },
       {
         t: 'p',
-        text: 'The DEX is a standard UniswapV2-compatible set: **QMSPairV2** (constant-product pair with `swap`, `mint`, `burn`, `sync`, `skim` and an LP token), **QMSFactoryV2** and **QMSRouterV2** (the full Router02 surface, including fee-on-transfer variants, with `WETH()` returning WQMS). It deploys next to your existing contracts and does not change them.',
-      },
-      {
-        t: 'code',
-        code: 'PRIVATE_KEY=0x... forge script contracts/script/DeployDexV2.s.sol:DeployDexV2 \\\n  --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy',
-      },
-      {
-        t: 'p',
-        text: 'The script prints two lines. Put them in `.env` (and in your Vercel project settings), then restart the dev server:',
-      },
-      {
-        t: 'code',
-        code: 'NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS=0x...\nNEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS=0x...',
-      },
-      { t: 'h2', text: 'Deploy Launchpad V2' },
-      {
-        t: 'p',
-        text: '**QMSLaunchpadV2** is the launchpad whose graduations land in the new DEX. It is bound to the new factory, router and WQMS when it is deployed. It creates no pair while a curve is open: the pair address is only predicted, and transfers into it stay locked. When a token reaches its graduation target the contract creates the pair and adds the QMS and the 200M reserved tokens at the final curve price, then sends every LP token to a vault fixed at deployment (**QMSLPVault**, which has no way to move tokens out). Fees, the 60-second anti-sniper decay and the creator and platform split are unchanged. The existing V1 launchpad keeps working beside it.',
-      },
-      {
-        t: 'code',
-        code: 'PRIVATE_KEY=0x... PLATFORM_FEE_RECIPIENT=0xYourFeeWallet forge script contracts/script/DeployLaunchpadV2.s.sol:DeployLaunchpadV2 \\\n  --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy',
-      },
-      {
-        t: 'code',
-        code: 'NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS=0x...\nNEXT_PUBLIC_LP_VAULT_ADDRESS=0x...',
-      },
-      {
-        t: 'p',
-        text: 'With the V2 address set, new tokens are created on V2 by default (`createToken` in `prepare-tx` accepts `"launchpad": "v1"` or `"v2"`), `/api/tokens` lists both launchpads with a `launchpadVersion` per token, and only V2 graduates are offered DEX swaps. If a pool is donated to before graduation the contract neutralises it so the pool opens at the final curve price; the only unfixable case is a donation of at least the whole raise, which can only make the opening price higher.',
-      },
-      {
-        t: 'callout',
-        text: '**Hiding a pool is an application-level filter.** Pools on the denylist (`NEXT_PUBLIC_DEX_DENYLIST`, comma-separated token or pair addresses, plus the built-in default) are removed from the swap UI, the DEX quotes, the trade list and the API. This cannot stop anyone from calling the router or the pair directly on chain, and the liquidity itself is untouched.',
-        tone: 'warn',
+        text: 'With `NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS` set, new tokens are created on Launchpad V2 by default (`createToken` accepts `"launchpad": "v1"` or `"v2"`), `/api/tokens` lists both launchpads with a `launchpadVersion` per token, and only V2 graduates are offered DEX swaps. Pools on the denylist are removed from every response. Deploying the contracts is covered in [Deploy and operate](/docs/deploy-and-operate).',
       },
       { t: 'h2', text: 'AI token ideas' },
       {
@@ -199,8 +165,93 @@ export const developers: DocPage[] = [
         items: [
           '**Locally:** `bun run dev` serves the files in the `api/` folder at `/api/...` next to the app. Put keys in `.env`.',
           '**On Vercel:** import the repository. The app builds as static files and every file in `api/` becomes a serverless function. `vercel.json` keeps page routes working.',
-          '**Environment:** `DEEPSEEK_API_KEY` (optional), `OPENROUTER_API_KEY` (optional), `NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS` and `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS` (optional, for DEX swaps), and the address variables listed in `.env.example`. Launchpad, legacy router, legacy factory and WQMS default to the Testnet 2 deployments.',
+          '**Environment:** see the full table in [Deploy and operate](/docs/deploy-and-operate).',
         ],
+      },
+    ],
+  },
+  {
+    slug: 'deploy-and-operate',
+    title: 'Deploy and operate',
+    group: 'Developers',
+    summary: 'Environment variables, deployment order, operating the contracts and running the tests.',
+    blocks: [
+      { t: 'h2', text: 'Set up' },
+      {
+        t: 'ol',
+        items: [
+          'Install Bun and Foundry. Run `bun install`.',
+          'Copy `.env.example` to `.env` and fill it in. Keep `PRIVATE_KEY` and API keys only in `.env`. It is never committed.',
+          'Run `bun run dev`. If `forge build` cannot find a library, run `bun run contracts:setup`.',
+        ],
+      },
+      { t: 'h2', text: 'Environment variables' },
+      {
+        t: 'table',
+        head: ['Variable', 'Purpose'],
+        rows: [
+          ['`NEXT_PUBLIC_LAUNCHPAD_ADDRESS`', 'Launchpad V1 (immutable).'],
+          ['`NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS`', 'Launchpad V2. New tokens are created here when it is set.'],
+          ['`NEXT_PUBLIC_LP_VAULT_ADDRESS`', 'The V2 LP vault, shown in the interface.'],
+          ['`NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS`, `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS`', 'The swap-capable DEX router and factory.'],
+          ['`NEXT_PUBLIC_QWAP_ROUTER_ADDRESS`, `NEXT_PUBLIC_QMS_FACTORY_V2_ADDRESS`', 'The legacy router and factory V1 graduates into.'],
+          ['`NEXT_PUBLIC_WQMS_ADDRESS`', 'Wrapped QMS. Defaults to the Testnet 2 deployment.'],
+          ['`NEXT_PUBLIC_PROFILES_ADDRESS`', 'The optional name registry. Without it names stay in the browser.'],
+          ['`NEXT_PUBLIC_DEX_DENYLIST`', 'Comma-separated token or pair addresses to hide (application level only).'],
+          ['`DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`', 'Optional keys for the AI assistant. Server side only. Without a key a built-in suggestion is used.'],
+          ['`PRIVATE_KEY`', 'The deployer key. Used only by the deploy scripts.'],
+          ['`PLATFORM_FEE_RECIPIENT`', 'Required by the Launchpad V2 script: the wallet that receives platform fees.'],
+          ['`QWAP_ROUTER`, `FACTORY`, `WQMS_ADDRESS`, `LP_VAULT`', 'Optional overrides for the Launchpad V2 script. The first three default to the Testnet 2 DEX. An unset `LP_VAULT` deploys a new vault.'],
+          ['`FEE_TO_SETTER`, `ALLOW_ANY_CHAIN`', 'Optional for the DEX script. `ALLOW_ANY_CHAIN=true` lets a script run on a local chain.'],
+        ],
+      },
+      { t: 'h2', text: 'Deployment order' },
+      {
+        t: 'ol',
+        items: [
+          '**The DEX.** `bun run deploy:dex` deploys QMSFactoryV2 and QMSRouterV2 bound to WQMS and prints `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS` and `NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS`.',
+          '**Launchpad V2.** `bun run deploy:launchpad-v2` (needs `PLATFORM_FEE_RECIPIENT`) deploys the launchpad bound to that factory, router and WQMS, together with the permanent LP vault, and prints `NEXT_PUBLIC_LAUNCHPAD_V2_ADDRESS` and `NEXT_PUBLIC_LP_VAULT_ADDRESS`.',
+          '**Name registry (optional).** `bun run deploy:profiles` prints `NEXT_PUBLIC_PROFILES_ADDRESS`.',
+          'Put the printed lines in `.env` and in your Vercel project settings, then restart the dev server.',
+        ],
+      },
+      {
+        t: 'code',
+        code: 'PRIVATE_KEY=0x... bun run deploy:dex\nPRIVATE_KEY=0x... PLATFORM_FEE_RECIPIENT=0xYourFeeWallet bun run deploy:launchpad-v2\nPRIVATE_KEY=0x... bun run deploy:profiles',
+      },
+      {
+        t: 'callout',
+        text: 'The scripts only run on chain ID 19480 unless `ALLOW_ANY_CHAIN=true`. The launchpad constructors check that the router, factory and WQMS belong together and refuse to deploy otherwise. An LP vault must be a contract (or the burn address).',
+      },
+      { t: 'h2', text: 'Check a deployment' },
+      {
+        t: 'code',
+        code: 'cast call {launchpadV2} "qwapRouter()(address)" --rpc-url https://rpc.testnet.qms.finance\ncast call {launchpadV2} "factory()(address)" --rpc-url https://rpc.testnet.qms.finance\ncast call {launchpadV2} "lpVault()(address)" --rpc-url https://rpc.testnet.qms.finance\ncast call {launchpadV2} "creationFee()(uint256)" --rpc-url https://rpc.testnet.qms.finance',
+      },
+      { t: 'h2', text: 'Operate' },
+      {
+        t: 'table',
+        head: ['Task', 'How'],
+        rows: [
+          ['Change the default creation fee or graduation target', '`cast send <launchpad> "setLaunchParams(uint256,uint256)" <targetWei> <feeWei> --legacy ...` as the owner. Only tokens created afterwards are affected.'],
+          ['Hand over ownership of V2', '`transferOwnership(newOwner)`, then `acceptOwnership()` from the new owner.'],
+          ['Collect platform fees that could not be delivered', 'Connect the platform fee wallet and use the claim box on Profile, or call `claimPlatformFees(recipient)`.'],
+          ['Hide a pool in the app', 'Add its token or pair address to `NEXT_PUBLIC_DEX_DENYLIST` and redeploy the app. This does not touch the chain.'],
+        ],
+      },
+      { t: 'h2', text: 'Tests' },
+      {
+        t: 'ul',
+        items: [
+          '`forge test -j 1` runs the contract suites. Use `-j 1`: two deploy-script tests share process environment variables.',
+          '`bun run test:e2e` starts a local chain and checks, through the API, that V1 tokens stay `409`, a hidden pool disappears, and a V2 token graduates, locks its LP in the vault and swaps both ways.',
+          '`bun run check` runs the linter and the type checker, and `bun run build` makes the production build.',
+        ],
+      },
+      { t: 'h2', text: 'Deploy the app' },
+      {
+        t: 'p',
+        text: 'The app builds as static files and every file in `api/` becomes a serverless function on Vercel. Set the same environment variables in the project settings. `vercel.json` keeps page routes working.',
       },
     ],
   },

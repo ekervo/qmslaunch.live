@@ -43,6 +43,8 @@ export const isLaunchpad = (address: string): boolean => LAUNCHPAD_ADDRESSES.som
 
 /** QWAP UniswapV2-compatible router the launchpad graduates into. */
 /** Optional QMSProfiles registry (NEXT_PUBLIC_PROFILES_ADDRESS). Without it, profile names stay in this browser. */
+/** Optional vault shown as the V2 LP recipient (NEXT_PUBLIC_LP_VAULT_ADDRESS, printed by the V2 deploy script). */
+export const LP_VAULT_ADDRESS = readAddress(env.NEXT_PUBLIC_LP_VAULT_ADDRESS ?? env.VITE_LP_VAULT_ADDRESS)
 export const PROFILES_ADDRESS = readAddress(env.NEXT_PUBLIC_PROFILES_ADDRESS ?? env.VITE_PROFILES_ADDRESS)
 export const QWAP_ROUTER_ADDRESS = readAddress(env.NEXT_PUBLIC_QWAP_ROUTER_ADDRESS ?? env.VITE_QWAP_ROUTER_ADDRESS)
 /** QMSFactoryV2 (pair factory) and WQMS (wrapped QMS). Shown in the docs; the defaults are the Testnet 2 deployments. */

@@ -1,17 +1,9 @@
 #!/usr/bin/env bash
 # Sequential lint + typecheck with a hard per-step timeout.
 #
-# Sequential on purpose: one agent round trip instead of two, and each step
-# still gets the sandbox's full CPU rather than splitting it with the other.
-# Both are now near-instant (oxlint --type-aware + tsc 7 typically finish in
-# well under a second combined on a real app — see CHANGELOG for the
-# eslint/tsc 5.6 comparison), so sequencing costs nothing worth trading away.
-# Both steps always run so one invocation reports lint AND type errors.
-#
-# The per-step timeout exists because the sandbox's agent-side command timeout
-# is 600s: a starved step should fail in 150s with a clear message, not eat
-# 10 minutes. GNU timeout ships in the sandbox image; on machines without it
-# (exported apps on stock macOS) the steps run unbounded rather than failing.
+# Both steps always run, one after the other, so a single invocation reports lint AND type errors.
+# A starved step fails after 150 seconds with a clear message instead of hanging. GNU timeout is used when
+# it exists; on machines without it (stock macOS) the steps run unbounded.
 
 set -u
 
@@ -39,7 +31,7 @@ run_step() {
   # OOM killer produces, so only call 137 a timeout when the clock agrees.
   if [ "${HAVE_TIMEOUT}" -eq 1 ] && { [ "${step_exit}" -eq 124 ] || { [ "${step_exit}" -eq 137 ] && [ "${step_elapsed}" -ge "${STEP_TIMEOUT_SECONDS}" ]; }; }; then
     echo "check: ${step_name} timed out after ${STEP_TIMEOUT_SECONDS}s." >&2
-    echo "check: the sandbox is likely busy with another heavy process (forge build, bun install, dev server restart)." >&2
+    echo "check: the machine is likely busy with another heavy process (forge build, bun install, dev server restart)." >&2
     echo "check: wait for background work to finish, then re-run: bun run check" >&2
     fail=1
   elif [ "${step_exit}" -eq 137 ]; then

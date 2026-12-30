@@ -196,6 +196,7 @@ export const developers: DocPage[] = [
           ['`NEXT_PUBLIC_DEX_ROUTER_V2_ADDRESS`, `NEXT_PUBLIC_DEX_FACTORY_V2_ADDRESS`', 'The swap-capable DEX router and factory.'],
           ['`NEXT_PUBLIC_QWAP_ROUTER_ADDRESS`, `NEXT_PUBLIC_QMS_FACTORY_V2_ADDRESS`', 'The legacy router and factory V1 graduates into.'],
           ['`NEXT_PUBLIC_WQMS_ADDRESS`', 'Wrapped QMS. Defaults to the Testnet 2 deployment.'],
+          ['`NEXT_PUBLIC_EXT_QWAP_ROUTER_ADDRESS`, `..._FACTORY_ADDRESS`, `..._WQMS_ADDRESS`, `..._USDC_ADDRESS`, `..._USDT_ADDRESS`, `..._WETH_ADDRESS`, `..._WBTC_ADDRESS`', 'Optional overrides for the external QWAP DEX and its assets used by multi-asset trading. They default to the testnet.qwap.xyz deployment and are separate from the launchpad DEX above.'],
           ['`NEXT_PUBLIC_PROFILES_ADDRESS`', 'The optional name registry. Without it names stay in the browser.'],
           ['`NEXT_PUBLIC_DEX_DENYLIST`', 'Comma-separated token or pair addresses to hide (application level only).'],
           ['`DEEPSEEK_API_KEY`, `OPENROUTER_API_KEY`', 'Optional keys for the AI assistant. Server side only. Without a key a built-in suggestion is used.'],

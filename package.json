@@ -20,7 +20,9 @@
     "deploy:qms": "forge script contracts/script/DeployQMSLaunchpad.s.sol:DeployQMSLaunchpad --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy",
     "contracts:setup": "bash scripts/setup-contracts.sh",
     "test:e2e": "bun scripts/e2e-dex-gating.ts",
-    "deploy:launchpad-v2": "forge script contracts/script/DeployLaunchpadV2.s.sol:DeployLaunchpadV2 --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy"
+    "deploy:launchpad-v2": "forge script contracts/script/DeployLaunchpadV2.s.sol:DeployLaunchpadV2 --rpc-url https://rpc.testnet.qms.finance --chain-id 19480 --broadcast --legacy",
+    "test:multi-asset": "bun scripts/e2e-multi-asset.ts",
+    "test:swap-page": "bun scripts/e2e-swap-page.ts"
   },
   "dependencies": {
     "@circle-fin/adapter-viem-v2": "^1.19.2",

@@ -202,7 +202,7 @@ export const mechanics: DocPage[] = [
       { t: 'h2', text: 'Where to swap' },
       {
         t: 'p',
-        text: 'Open a graduated token, or open **QWAP** in the header and pick it from the list. The swap box works like the curve box: **Buy** spends QMS, **Sell** spends tokens, and you set the slippage.',
+        text: 'Open a graduated token, or open **QWAP** in the header: the **Swap** page is one box with **Sell** on top and **Receive** below. Pick any token on either side from the **Select token** list (search by name, ticker or address), press the arrows to switch sides, and use 25%, 50%, 75% or MAX to fill the amount. Launchpad tokens, QMS, USDC, USDT, WETH and WBTC all work in the same box, including launchpad token to launchpad token. Pairs that need two steps are signed one at a time; see [Multi-asset trading](/docs/multi-asset-trading).',
       },
       { t: 'h2', text: 'Buy and sell' },
       {

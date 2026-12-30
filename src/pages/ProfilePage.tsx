@@ -14,6 +14,9 @@ import { useTokensMetadata } from '@/hooks/useTokenMetadata'
 import { useTokenList, usePendingCreatorFees, type TokenInfo } from '@/hooks/useTokens'
 import { explorerTx, QMS_CHAIN_ID } from '@/lib/chain'
 import { formatPrice, formatQms, formatTokens, shortAddress, timeAgo } from '@/lib/format'
+import { PortfolioCard } from '@/components/profile/PortfolioCard'
+import { CurrencyToggle } from '@/components/CurrencyToggle'
+import { useMoney } from '@/hooks/useMoney'
 import { Link } from '@/lib/router'
 
 type Tab = 'holdings' | 'created' | 'trades'
@@ -42,6 +45,7 @@ function EmptyRow({ text, cols }: { text: string; cols: number }) {
 
 export function ProfilePage() {
   const { address, isConnected } = useAccount()
+  const money = useMoney()
   const { data: balance } = useBalance({ address, chainId: QMS_CHAIN_ID, query: { refetchInterval: 8_000 } })
   const { data: list } = useTokenList()
   const { data: holdings, isLoading: holdingsLoading } = useMyHoldings()
@@ -114,18 +118,23 @@ export function ProfilePage() {
         </div>
       ) : (
         <>
+          <div className="mb-3 flex justify-end">
+            <CurrencyToggle />
+          </div>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard label="QMS balance" value={`${balance ? formatQms(balance.value, 3) : '0'} QMS`} />
-            <StatCard label="Portfolio value" value={`${formatQms(portfolio, 3)} QMS`} hint="Tokens you hold, at their last curve price." />
+            <StatCard label="QMS balance" value={balance ? money.wei(balance.value, 3) : money.wei(0n)} />
+            <StatCard label="Launchpad tokens" value={money.wei(portfolio, 3)} hint="Tokens you hold, at their last curve price. The whole portfolio is below." />
             <StatCard
               label="Curve PnL"
-              value={`${pnl > 0n ? '+' : ''}${Number(formatEther(pnl)).toLocaleString('en-US', { maximumFractionDigits: 3 })} QMS`}
+              value={`${pnl > 0n ? '+' : ''}${money.qms(Number(formatEther(pnl)), 'exact')}`}
               hint="Bonding-curve trades only. DEX swaps and transfers are not counted."
             />
             {(pending ?? 0n) > 0n && (
-              <StatCard label="Undelivered fees" value={`${formatQms(pending ?? 0n, 4)} QMS`} hint="Fees are paid to your wallet in every trade. This is only what could not be delivered, and 0 is normal." />
+              <StatCard label="Undelivered fees" value={money.wei(pending ?? 0n, 4)} hint="Fees are paid to your wallet in every trade. This is only what could not be delivered, and 0 is normal." />
             )}
           </div>
+
+          <PortfolioCard holdings={holdings ?? []} valueOfToken={(holding) => valueOf(holding.info, holding.balance)} />
 
           <FeesCard />
 
@@ -181,8 +190,8 @@ export function ProfilePage() {
                             </Link>
                           </td>
                           <td className="px-3 py-3 text-right tabular-nums">{formatTokens(held)}</td>
-                          <td className="px-3 py-3 text-right tabular-nums">{formatPrice(priceOf(info))}</td>
-                          <td className="px-3 py-3 text-right font-semibold tabular-nums">{formatQms(valueOf(info, held), 3)} QMS</td>
+                          <td className="px-3 py-3 text-right tabular-nums">{money.qms(Number(formatEther(priceOf(info))), 'small')}</td>
+                          <td className="px-3 py-3 text-right font-semibold tabular-nums">{money.wei(valueOf(info, held), 3)}</td>
                           <td className="px-3 py-3"><StatusBadge stage={stageOf(info)} version={info.version} /></td>
                         </tr>
                       ))

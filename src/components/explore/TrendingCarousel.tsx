@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import type { Address } from 'viem'
 import { ChevronLeft, ChevronRight, Flame } from 'lucide-react'
 import type { Row } from '@/lib/exploreRows'
-import { formatQms } from '@/lib/format'
+import { useMoney } from '@/hooks/useMoney'
 import type { TokenMetadata } from '@/lib/metadata'
 import { TokenAvatar } from '@/components/TokenAvatar'
 
@@ -14,6 +14,7 @@ interface TrendingCarouselProps {
 
 /** Horizontally scrolling cards for the tokens with the most trading volume in the last 24 hours. */
 export function TrendingCarousel({ rows, metadata, onOpen }: TrendingCarouselProps) {
+  const money = useMoney()
   const scroller = useRef<HTMLDivElement>(null)
   if (rows.length === 0) return null
 
@@ -69,7 +70,7 @@ export function TrendingCarousel({ rows, metadata, onOpen }: TrendingCarouselPro
               <div className="mono truncate text-xs" style={{ color: 'var(--subtle)' }}>{info.symbol}</div>
               <div className="mt-2 flex items-end justify-between gap-2">
                 <div className="min-w-0">
-                  <div className="truncate text-sm font-bold tabular-nums">{formatQms(row.marketCap, 2)} QMS</div>
+                  <div className="truncate text-sm font-bold tabular-nums">{money.wei(row.marketCap, 2)}</div>
                   <div className="text-[11px]" style={{ color: 'var(--subtle)' }}>market cap</div>
                 </div>
                 <div className="text-xs font-bold tabular-nums" style={{ color: up ? 'var(--success)' : down ? 'var(--danger)' : 'var(--subtle)' }}>

@@ -11,7 +11,7 @@ Every token has a fixed supply of 1,000,000,000: 800,000,000 are sold on the cur
 - **Explore**: trending carousel (top tokens by 24h volume), tabs (Market cap, New, Active, Near graduation, Graduated), search, a "Has links" filter, list and grid views, sortable table with 24h volume, trades, price graph and graduation progress.
 - **Create**: one page with token details, links and the launch terms, a live preview and an AI assistant that drafts the name, ticker and description. The logo, description and links are written to the launch transaction logs, so no server is needed.
 - **Token page** (`/token/<address>`): candlestick chart (market cap or price, 1m to 1D), full trade and holder history, the creator details, a trust summary and the swap box.
-- **Swap**: on the bonding curve while a token is live, and on the DEX pool after it graduates through Launchpad V2. A QWAP page (`/qwap`) lists every launched token.
+- **Swap**: on the bonding curve while a token is live, and on the DEX pool after it graduates through Launchpad V2. The **Swap** page (`/qwap`) is one Sell / Receive box with a searchable token list: any QWAP asset or launchpad token to any other, one or two steps signed by your own wallet.
 - **Profile**: editable display name, balance, portfolio value, curve profit and loss, holdings, created tokens, trade history and the fees you earned. A claim box appears only if a fee could not be delivered.
 - **Docs** (`/docs`): the project documentation, including the public developer API, with a sidebar and an on-page contents list.
 - **Developer API** (`/api/...`): read endpoints and unsigned-transaction preparation for scripts and AI agents.

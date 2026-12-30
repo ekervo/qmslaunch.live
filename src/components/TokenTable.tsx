@@ -7,7 +7,10 @@ import { useNow } from '@/hooks/useNow'
 import { useTokensMetadata } from '@/hooks/useTokenMetadata'
 import { PRIMARY_LAUNCHPAD } from '@/lib/chain'
 import { buildRow, compare, type Row, type SortKey } from '@/lib/exploreRows'
-import { formatPrice, formatQms, timeAgo } from '@/lib/format'
+import { formatEther } from 'viem'
+import { CurrencyToggle } from '@/components/CurrencyToggle'
+import { useMoney } from '@/hooks/useMoney'
+import { timeAgo } from '@/lib/format'
 import type { TokenMetadata } from '@/lib/metadata'
 import { setQueryParam, useLocation } from '@/lib/router'
 import { ExploreToolbar, type ExploreTab, type ViewMode } from './explore/ExploreToolbar'
@@ -108,6 +111,10 @@ export function TokenTable({ onOpen }: TokenTableProps) {
     <section aria-labelledby="launches-table">
       <TrendingCarousel rows={trending} metadata={metadata} onOpen={onOpen} />
 
+      <div className="mb-3 flex justify-end">
+        <CurrencyToggle />
+      </div>
+
       <ExploreToolbar
         tab={tab}
         onTab={selectTab}
@@ -191,6 +198,7 @@ interface TokenRowProps {
 }
 
 function TokenRow({ row, metadata, creatorName, nowMs, onOpen }: TokenRowProps) {
+  const money = useMoney()
   const { info, stage } = row
   const changeColor = row.change > 0 ? 'var(--success)' : row.change < 0 ? 'var(--danger)' : 'var(--subtle)'
   return (
@@ -236,10 +244,10 @@ function TokenRow({ row, metadata, creatorName, nowMs, onOpen }: TokenRowProps) 
         <Sparkline values={row.values} label={`${info.symbol} price, last 24 hours`} />
       </td>
       <td className="px-3 py-3 text-right tabular-nums">
-        <div className="font-semibold">{formatQms(row.marketCap, 2)} QMS</div>
-        <div className="text-xs" style={{ color: 'var(--subtle)' }}>{formatPrice(row.price)} / token</div>
+        <div className="font-semibold">{money.wei(row.marketCap, 2)}</div>
+        <div className="text-xs" style={{ color: 'var(--subtle)' }}>{money.qms(Number(formatEther(row.price)), 'small')} / token</div>
       </td>
-      <td className="px-3 py-3 text-right tabular-nums">{formatQms(row.volume, 3)} QMS</td>
+      <td className="px-3 py-3 text-right tabular-nums">{money.wei(row.volume, 3)}</td>
       <td className="px-3 py-3 text-right tabular-nums">{row.trades}</td>
       <td className="px-3 py-3 text-right font-semibold tabular-nums" style={{ color: changeColor }}>
         {row.change > 0 ? '▲ +' : row.change < 0 ? '▼ ' : ''}

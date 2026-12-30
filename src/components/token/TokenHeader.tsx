@@ -3,7 +3,9 @@ import { Check, Copy, ExternalLink } from 'lucide-react'
 import { toast } from 'sonner'
 import type { TokenInfo } from '@/hooks/useTokens'
 import { explorerToken } from '@/lib/chain'
-import { formatCompact, shortAddress, timeAgo } from '@/lib/format'
+import { CurrencyToggle } from '@/components/CurrencyToggle'
+import { useMoney } from '@/hooks/useMoney'
+import { shortAddress, timeAgo } from '@/lib/format'
 import { useNow } from '@/hooks/useNow'
 import { useProfileNames } from '@/hooks/useProfileNames'
 import { StatusBadge, stageOf } from '@/components/StatusBadge'
@@ -18,6 +20,7 @@ interface TokenHeaderProps {
 }
 
 export function TokenHeader({ info, image, marketCap, change24h }: TokenHeaderProps) {
+  const money = useMoney()
   const creatorName = useProfileNames([info.creator]).get(info.creator.toLowerCase())
   const now = useNow(30_000)
   const [copied, setCopied] = useState(false)
@@ -60,8 +63,8 @@ export function TokenHeader({ info, image, marketCap, change24h }: TokenHeaderPr
       </div>
       <div className="text-right">
         <div className="label-caps">Market cap</div>
-        <div className="display text-3xl font-bold tabular-nums sm:text-4xl">{formatCompact(marketCap)}</div>
-        <div className="text-sm tabular-nums" style={{ color: 'var(--subtle)' }}>QMS</div>
+        <div className="display text-3xl font-bold tabular-nums sm:text-4xl">{money.qms(marketCap, 'compact')}</div>
+        <CurrencyToggle className="mt-1" />
         <div className="text-sm font-semibold tabular-nums" style={{ color: changeColor }}>
           {change24h > 0 ? '+' : ''}
           {Math.abs(change24h) < 0.005 ? '0' : change24h.toFixed(2)}%

@@ -1,6 +1,7 @@
 import type { Address } from 'viem'
 import type { Row } from '@/lib/exploreRows'
-import { formatQms, timeAgo } from '@/lib/format'
+import { useMoney } from '@/hooks/useMoney'
+import { timeAgo } from '@/lib/format'
 import type { TokenMetadata } from '@/lib/metadata'
 import { StatusBadge } from '@/components/StatusBadge'
 import { TokenAvatar } from '@/components/TokenAvatar'
@@ -14,6 +15,7 @@ interface TokenGridCardProps {
 
 /** Card version of a launch for the grid view. */
 export function TokenGridCard({ row, metadata, nowMs, onOpen }: TokenGridCardProps) {
+  const money = useMoney()
   const { info, stage } = row
   const up = row.change > 0
   const down = row.change < 0
@@ -46,7 +48,7 @@ export function TokenGridCard({ row, metadata, nowMs, onOpen }: TokenGridCardPro
       <div className="flex items-end justify-between">
         <div>
           <div className="text-[11px] uppercase tracking-[0.08em]" style={{ color: 'var(--subtle)' }}>Market cap</div>
-          <div className="font-bold tabular-nums">{formatQms(row.marketCap, 2)} QMS</div>
+          <div className="font-bold tabular-nums">{money.wei(row.marketCap, 2)}</div>
         </div>
         <div className="text-sm font-bold tabular-nums" style={{ color: up ? 'var(--success)' : down ? 'var(--danger)' : 'var(--subtle)' }}>
           {up ? '▲ +' : down ? '▼ ' : ''}

@@ -1,4 +1,4 @@
-import { formatCompact, formatSmall } from '@/lib/format'
+import { useMoney } from '@/hooks/useMoney'
 
 interface StatCardsProps {
   price: number
@@ -21,21 +21,22 @@ function Card({ label, children, note }: { label: string; children: React.ReactN
 }
 
 export function StatCards({ price, marketCap, change24h, volume24h, volumeAll, holders, trades }: StatCardsProps) {
+  const money = useMoney()
   const changeColor = change24h > 0 ? 'var(--success)' : change24h < 0 ? 'var(--danger)' : 'var(--subtle)'
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
       <Card label="Price">
-        {formatSmall(price)} <span className="text-sm font-medium" style={{ color: 'var(--subtle)' }}>QMS</span>
+        {money.qms(price, 'small')}
         <div className="mt-1 text-xs font-semibold" style={{ color: changeColor }}>
           {change24h > 0 ? '+' : ''}
           {Math.abs(change24h) < 0.005 ? '0' : change24h.toFixed(2)}% 24h
         </div>
       </Card>
       <Card label="Market cap" note="curve price x 1B supply">
-        {formatCompact(marketCap)} <span className="text-sm font-medium" style={{ color: 'var(--subtle)' }}>QMS</span>
+        {money.qms(marketCap, 'compact')}
       </Card>
-      <Card label="24h volume" note={`${formatCompact(volumeAll)} QMS all-time`}>
-        {formatCompact(volume24h)} <span className="text-sm font-medium" style={{ color: 'var(--subtle)' }}>QMS</span>
+      <Card label="24h volume" note={`${money.qms(volumeAll, 'compact')} all-time`}>
+        {money.qms(volume24h, 'compact')}
       </Card>
       <Card label="Holders" note={`${trades} ${trades === 1 ? 'trade' : 'trades'}`}>
         {holders === undefined ? '...' : holders}

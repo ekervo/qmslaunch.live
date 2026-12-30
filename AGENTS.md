@@ -47,3 +47,13 @@ bun install
 bun run dev
 bun run check
 ```
+
+## Multi-asset trading (external QWAP)
+
+- External QWAP (testnet.qwap.xyz) is separate from the launchpad's own DEX: router `0x59Ca…1cb1`, factory `0x2654…646b`, its own WQMS `0x9AA5…2c34`, assets USDC/USDT (6), WETH (18), WBTC (8). Its router is a Router02 fork with `WQMS()` instead of `WETH()`; native swaps keep the names `swapExactETHForTokens` / `swapExactTokensForETH`. Config and ABIs: `src/lib/qwap.ts` (env overrides `NEXT_PUBLIC_EXT_QWAP_*`).
+- Routing (`src/lib/qwapRouting.ts`): reads pairs with `getPair`/`getReserves`, drops pools under 1,000 QMS depth, tries every path up to 3 pools with the router's `getAmountsOut`, best output wins. Pure helpers, no React.
+- Trade flow (`src/lib/multiAsset.ts`, `multiAssetFlow.ts`, `components/trade/MultiAssetTrade.tsx`): two user-signed transactions; leg 1 result read from the receipt (WQMS `Withdrawal` log or the curve `Trade` log, balance delta as fallback); leg 2 re-quoted; 0.05 QMS gas reserve; exact approvals; unfinished trades saved in localStorage (`Resume`). `SwapPanel` shows the asset selector; QMS keeps `BuyForm`/`SellForm`/`DexSwap` untouched.
+- USD (`src/lib/usd.ts`, `hooks/useMoney.ts`, `CurrencyToggle`): QMS price from the WQMS/USDC pool, other assets via their WQMS pools, `N/A` without a pool; never an oracle. Currency preference lives in `lib/preferences.tsx`.
+- Swap page (`/qwap[/<token>]`, `src/pages/QwapPage.tsx`): Sell / Receive boxes (`components/swap/*`). `src/lib/swapPlan.ts` turns any pair into legs (`asset-to-qms`, `qms-to-asset`, `asset-to-asset`, `token-sell`, `token-buy`; two-leg plans always go through native QMS); `components/swap/useSwapRunner.ts` runs them with review between legs and a localStorage resume record.
+- Tests: `bun run test:multi-asset` and `bun run test:swap-page` (anvil forks of the live chain).
+

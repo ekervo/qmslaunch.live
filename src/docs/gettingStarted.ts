@@ -158,6 +158,7 @@ export const gettingStarted: DocPage[] = [
     group: 'Getting started',
     summary: 'Buy and sell with live quotes, slippage and the anti-sniper fee.',
     blocks: [
+      { t: 'callout', text: 'You can also pay with or receive USDC, USDT, WETH or WBTC. See [Multi-asset trading](/docs/multi-asset-trading). QMS works as described here.', tone: 'info' },
       { t: 'p', text: 'Open a token from Explore or QWAP. The swap box has a **Buy** and a **Sell** tab and a slippage setting.' },
       { t: 'h2', text: 'Buy' },
       {
@@ -190,6 +191,97 @@ export const gettingStarted: DocPage[] = [
       {
         t: 'p',
         text: 'Curve buying and selling stop. If graduation did not complete automatically, a **Graduate** button appears and anyone can press it. After that the token trades on QWAP; see [Trade on QWAP](/docs/trade-on-qwap).',
+      },
+    ],
+  },
+  {
+    slug: 'multi-asset-trading',
+    title: 'Multi-asset trading',
+    group: 'Getting started',
+    summary: 'Pay with or receive USDC, USDT, WETH or WBTC when you buy or sell a launchpad token.',
+    blocks: [
+      {
+        t: 'p',
+        text: 'Besides QMS, the swap box accepts **USDC, USDT, WETH and WBTC**. Pick the asset in **Pay with** (buy) or **Receive as** (sell). QMS stays the default and works exactly as before. The extra assets are swapped through the **external QWAP DEX**, a separate set of contracts from the launchpad and its own DEX.',
+      },
+      { t: 'h2', text: 'Two transactions, both yours' },
+      {
+        t: 'p',
+        text: 'There is no new contract: the trade is two ordinary transactions signed by your own wallet, with a review between them.',
+      },
+      {
+        t: 'table',
+        head: ['', 'Buy with USDC (or USDT, WETH, WBTC)', 'Sell for USDC (or USDT, WETH, WBTC)'],
+        rows: [
+          ['1', 'Approve the exact amount of the asset (only if needed)', 'Approve the exact amount of the token (only if needed)'],
+          ['2', 'Swap the asset to QMS on QWAP', 'Sell the token for QMS on its curve or pool'],
+          ['3', 'You review a new quote, then confirm: buy the token with that QMS', 'You review a new quote, then confirm: swap that QMS to the asset on QWAP'],
+          ['4', 'Confirmed, then Finalized', 'Confirmed, then Finalized'],
+        ],
+      },
+      {
+        t: 'ul',
+        items: [
+          'After the first swap the app reads the **real amount received** from the transaction, quotes the second step again and waits for you. Only the QMS from this trade can be used, and **0.05 QMS stays in your wallet for gas**. Your whole balance is never used.',
+          'Approvals are for the **exact amount** of the trade, never unlimited.',
+          'Every transaction is simulated before your wallet is asked to sign. A step that would fail is not sent.',
+          'Each step has your slippage limit and a 20 minute deadline. Each transaction hash links to QMSScan, and **Finalized** is shown once the chain finalizes the block (see [Quantum-resistant finality](/docs/quantum-finality)).',
+        ],
+      },
+      { t: 'h2', text: 'Smart routing' },
+      {
+        t: 'p',
+        text: 'For the QWAP part the app reads the QWAP factory and router (`getPair`, `getReserves`, `getAmountsOut`), builds every route of up to three pools (for example USDC to QMS, or USDC to USDT to QMS) and picks the one that pays the most. Pools shallower than **1,000 QMS** of liquidity are never used, so a thin pool cannot give you a bad price. The box shows the route, estimated output, minimum received, price impact, the network fee estimate, the trading fees (0.3% per QWAP pool plus the curve or pool fee of the token) and your slippage.',
+      },
+      { t: 'h2', text: 'If a step fails' },
+      {
+        t: 'ul',
+        items: [
+          '**Wallet rejection or a failed first step:** nothing is lost. The asset or token is still in your wallet and you can try again.',
+          '**First step done, second step fails or is closed:** the QMS from the first step is in your wallet. The unfinished trade is saved in this browser and the swap box offers **Resume trade**, with your balances shown, so you can finish at a fresh quote.',
+          '**Not enough QMS for gas, wrong network, expired deadline or a price that moved past your slippage:** the button says so before anything is signed.',
+        ],
+      },
+      { t: 'h2', text: 'Which tokens work' },
+      {
+        t: 'ul',
+        items: [
+          'Any token on its **bonding curve**, from Launchpad V1 or V2.',
+          'A graduated **Launchpad V2** token with funded liquidity on the launchpad DEX. The second step then uses that pool.',
+          'A graduated **Launchpad V1** token still shows the disabled notice: its pool has no swap function. See [Launchpad V1 and V2](/docs/launchpad-versions).',
+        ],
+      },
+      { t: 'h2', text: 'Estimated Testnet USD' },
+      {
+        t: 'p',
+        text: 'The **QWAP** page is the same thing in one box: **Sell** any asset or launchpad token and **Receive** any other, with a searchable token list that shows your balances and their value. A pair such as USDC to a launchpad token, or one launchpad token to another, is two transactions through QMS, signed and reviewed one at a time. A saved unfinished swap offers **Resume swap** when you return.',
+      },
+      {
+        t: 'p',
+        text: 'The **QMS / USD** switch on Explore, token pages and Profile shows prices, market cap, volume and your portfolio in dollars. The QMS price is read from the **WQMS/USDC pool on QWAP**; WETH, WBTC and USDT are priced through their own WQMS pools. Nothing is hardcoded. If no usable pool exists, the value reads **N/A**. These are testnet estimates, not an oracle, and must not be used for lending or any real decision.',
+      },
+      {
+        t: 'p',
+        text: 'The **Portfolio** card on [your profile](/docs/your-profile) lists QMS, WQMS, USDC, USDT, WETH, WBTC and your launchpad tokens with their value and a Swap shortcut, and refreshes after every trade.',
+      },
+      { t: 'h2', text: 'External QWAP contracts' },
+      {
+        t: 'table',
+        head: ['Item', 'Address', 'Decimals'],
+        rows: [
+          ['QWAP router (UniswapV2 Router02 fork; `WQMS()` instead of `WETH()`)', '{extRouter}', ''],
+          ['QWAP factory', '{extFactory}', ''],
+          ['WQMS (QWAP)', '{extWqms}', '18'],
+          ['USDC', '{usdc}', '6'],
+          ['USDT', '{usdt}', '6'],
+          ['WETH', '{weth}', '18'],
+          ['WBTC', '{wbtc}', '8'],
+        ],
+      },
+      {
+        t: 'callout',
+        text: 'These contracts belong to QWAP. QMS PAD never mints these assets, never creates or changes QWAP pools and never asks for a private key or seed phrase. Everything is signed in your wallet.',
+        tone: 'info',
       },
     ],
   },

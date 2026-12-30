@@ -8,6 +8,11 @@ import { SlippageControl } from '@/components/SlippageControl'
 import { stageOf } from '@/components/StatusBadge'
 import { useDexPool } from '@/hooks/useDexPool'
 import { DexSwap, DexSwapPending } from './DexSwap'
+import { useAssetBalances, useAvailableAssets } from '@/hooks/useExtQwap'
+import { ASSETS, getAsset, type AssetSymbol } from '@/lib/qwap'
+import type { TradeTarget } from '@/lib/multiAsset'
+import { AssetSelect } from '@/components/trade/AssetSelect'
+import { MultiAssetTrade } from '@/components/trade/MultiAssetTrade'
 
 /**
  * Swap box. While the curve is open it trades against the bonding curve. After graduation it swaps on the new
@@ -23,6 +28,17 @@ export function SwapPanel({ info }: { info: TokenInfo }) {
   const dexReady = Boolean(pool?.hasLiquidity)
   const onDex = dexReady && stage === 'graduated'
   const showControls = stage === 'curve' || (stage === 'graduated' && dexReady)
+  // Multi-asset trading: pay with or receive USDC, USDT, WETH or WBTC (QMS keeps the original flow).
+  const assets = useAvailableAssets()
+  const { data: balances } = useAssetBalances()
+  // /qwap?asset=USDC (the Swap shortcut on Profile) opens the panel with that asset selected.
+  const [assetSymbol, setAssetSymbol] = useState<AssetSymbol>(() => {
+    const wanted = new URLSearchParams(window.location.search).get('asset')?.toUpperCase()
+    return ASSETS.find((entry) => entry.symbol === wanted)?.symbol ?? 'QMS'
+  })
+  const asset = assets.find((entry) => entry.symbol === assetSymbol) ?? getAsset('QMS')
+  const multi = asset.symbol !== 'QMS'
+  const target: TradeTarget = onDex && pool ? { kind: 'dex', router: pool.router, wqms: pool.wqms } : { kind: 'curve' }
 
   return (
     <section className="glass-card rounded-3xl p-5" aria-label="Swap">
@@ -58,10 +74,30 @@ export function SwapPanel({ info }: { info: TokenInfo }) {
           <SlippageControl bps={slippageBps} onChange={setSlippageBps} />
         </div>
       )}
+      {assets.length > 1 && (
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <span className="label-caps">{tab === 'buy' ? 'Pay with' : 'Receive as'}</span>
+          <AssetSelect assets={assets} value={asset} balances={balances} onChange={(next) => setAssetSymbol(next.symbol)} label={tab === 'buy' ? 'Pay with' : 'Receive as'} />
+        </div>
+      )}
       </>)}
 
-      {stage === 'curve' && !onDex && (tab === 'buy' ? <BuyForm info={info} slippageBps={slippageBps} /> : <SellForm info={info} slippageBps={slippageBps} />)}
-      {onDex && pool && <DexSwap info={info} pool={pool} tab={tab} slippageBps={slippageBps} />}
+      {multi && showControls && (
+        <MultiAssetTrade
+          key={`${info.token}-${asset.symbol}-${tab}`}
+          info={info}
+          tab={tab}
+          asset={asset}
+          slippageBps={slippageBps}
+          target={target}
+          onResume={(session) => {
+            setTab(session.direction)
+            setAssetSymbol(session.asset)
+          }}
+        />
+      )}
+      {!multi && stage === 'curve' && !onDex && (tab === 'buy' ? <BuyForm info={info} slippageBps={slippageBps} /> : <SellForm info={info} slippageBps={slippageBps} />)}
+      {!multi && onDex && pool && <DexSwap info={info} pool={pool} tab={tab} slippageBps={slippageBps} />}
       {stage === 'pending' && <GraduationPanel info={info} stage={stage} />}
       {stage === 'graduated' && (
         <div className="space-y-4">

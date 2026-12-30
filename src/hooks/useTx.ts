@@ -11,6 +11,11 @@ export interface TxRequest {
   value?: bigint
 }
 
+export interface SendOptions {
+  /** Called as soon as the wallet returns the transaction hash, before the receipt arrives. */
+  onHash?: (hash: Hex) => void
+}
+
 /**
  * Sends one transaction on QMS Testnet 2 and waits for it on the `latest` block.
  *
@@ -28,7 +33,7 @@ export function useTx() {
   const [lastHash, setLastHash] = useState<Hex | undefined>()
 
   const send = useCallback(
-    async (request: TxRequest): Promise<TransactionReceipt> => {
+    async (request: TxRequest, options?: SendOptions): Promise<TransactionReceipt> => {
       if (!address) throw new Error('Connect your wallet first.')
       if (!publicClient) throw new Error('RPC client unavailable.')
       try {
@@ -58,6 +63,7 @@ export function useTx() {
           ...fees,
         })
         setLastHash(hash)
+        options?.onHash?.(hash)
 
         setPhase('confirming')
         const receipt = await publicClient.waitForTransactionReceipt({

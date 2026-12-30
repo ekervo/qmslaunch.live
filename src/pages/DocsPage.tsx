@@ -9,6 +9,7 @@ import { useDisplayParams } from '@/components/about/useDisplayParams'
 import { DEX_FACTORY_V2_ADDRESS, DEX_ROUTER_V2_ADDRESS, LAUNCHPAD_ADDRESS, LAUNCHPAD_V2_ADDRESS, LP_VAULT_ADDRESS, PROFILES_ADDRESS, QMS_CHAIN_ID, QMS_FACTORY_V2_ADDRESS, QWAP_ROUTER_ADDRESS, WQMS_ADDRESS } from '@/lib/chain'
 import { launchpadV2ExtraAbi } from '@/lib/dexV2Abi'
 import { formatCompact } from '@/lib/format'
+import { EXT_QWAP_FACTORY, EXT_QWAP_ROUTER, EXT_WQMS, getAsset } from '@/lib/qwap'
 import { Link, useLocation } from '@/lib/router'
 
 function useDocContext(): DocContext {
@@ -27,6 +28,13 @@ function useDocContext(): DocContext {
     launchpad: LAUNCHPAD_ADDRESS ?? 'not deployed yet',
     launchpadV2: LAUNCHPAD_V2_ADDRESS ?? 'not deployed yet',
     lpVault: LP_VAULT_ADDRESS ?? vaultOnChain ?? 'not deployed yet',
+    extRouter: EXT_QWAP_ROUTER,
+    extFactory: EXT_QWAP_FACTORY,
+    extWqms: EXT_WQMS,
+    usdc: getAsset('USDC').address ?? '',
+    usdt: getAsset('USDT').address ?? '',
+    weth: getAsset('WETH').address ?? '',
+    wbtc: getAsset('WBTC').address ?? '',
     profiles: PROFILES_ADDRESS ?? 'not deployed yet',
     router: QWAP_ROUTER_ADDRESS ?? 'not set yet',
     factory: QMS_FACTORY_V2_ADDRESS,
